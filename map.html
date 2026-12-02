@@ -649,16 +649,6 @@ function drawRoute(animate, list) {
   const segPath = list => list.map(sg => 'M' + sg[0].x + ' ' + sg[0].y + 'L' + sg[1].x + ' ' + sg[1].y).join('');
 
   const mine = (list && list.length > 1) ? ' mine' : '';
-  if (list && list.length > 1) {
-    const start = document.createElementNS(NS, 'circle');
-    start.setAttribute('cx', ENTRANCE.x); start.setAttribute('cy', ENTRANCE.y);
-    start.setAttribute('r', 12); start.setAttribute('class', 'startmark');
-    routes.appendChild(start);
-    const label = document.createElementNS(NS, 'text');
-    label.setAttribute('x', ENTRANCE.x + 22); label.setAttribute('y', ENTRANCE.y + 8);
-    label.setAttribute('class', 'startlabel'); label.textContent = '起點';
-    routes.appendChild(label);
-  }
   const mk = (cls, dd) => { const e = document.createElementNS(NS, 'path'); e.setAttribute('d', dd); e.setAttribute('class', cls + mine); routes.appendChild(e); return e; };
 
   // 整條路線一律寫成單一條連續折線（只有一個 M）。若拆成多段 M…L 子路徑，
@@ -666,6 +656,18 @@ function drawRoute(animate, list) {
   const geom = d;
   const halo = mk('halo', geom);
   const line = mk('line', geom);
+
+  // 起點圓點畫在線之上（含白圈），避免被白底光暈與主線蓋住
+  if (personal) {
+    const start = document.createElementNS(NS, 'circle');
+    start.setAttribute('cx', ENTRANCE.x); start.setAttribute('cy', ENTRANCE.y);
+    start.setAttribute('r', 13); start.setAttribute('class', 'startmark');
+    routes.appendChild(start);
+    const label = document.createElementNS(NS, 'text');
+    label.setAttribute('x', ENTRANCE.x + 24); label.setAttribute('y', ENTRANCE.y + 9);
+    label.setAttribute('class', 'startlabel'); label.textContent = '起點';
+    routes.appendChild(label);
+  }
 
   // 跨區段仍用虛線示意「不是步行」，但套上一層遮罩，讓它跟主線同一個進度露出
   let hop = null, maskPath = null;

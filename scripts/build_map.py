@@ -81,7 +81,6 @@ TEMPLATE = r"""<!DOCTYPE html>
   #routes .hop.mine{stroke:#d21f17;opacity:.5}
   #routes .startmark{fill:#0b7a5a;stroke:#fff;stroke-width:4}
   #routes .startlabel{fill:#0b7a5a;font-size:34px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:6px}
-  #routes .runner{fill:#ff8a00;stroke:#fff;stroke-width:3;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 
   /* ---------- 標記 ---------- */
   .pin{position:absolute;width:0;height:0}
@@ -716,28 +715,16 @@ function drawRoute(animate, list) {
   }
   if (!draw) return;
 
-  const dot = document.createElementNS(NS, 'circle');
-  dot.setAttribute('r', 10);
-  dot.setAttribute('class', 'runner');
-  dot.setAttribute('cx', 0); dot.setAttribute('cy', 0);
-  routes.appendChild(dot);
-
-  // 線與點由同一個 rAF 迴圈推進，兩者永遠同一個進度，不會一前一後
+  // 只畫線：白底光暈與綠線一起由 rAF 推進 strokeDashoffset，不再放移動圓點
   const DUR = 2400;
   const t0 = performance.now();
   const ease = function (t) { return t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t); };
   function frame(now) {
     const p = Math.min(1, (now - t0) / DUR);
-    const e = ease(p);
-    const off = (len * (1 - e)) + 'px';
+    const off = (len * (1 - ease(p))) + 'px';
     line.style.strokeDashoffset = off;
     halo.style.strokeDashoffset = off;
-    const pt = line.getPointAtLength(len * e);
-    dot.setAttribute('cx', pt.x);
-    dot.setAttribute('cy', pt.y);
-    if (p < 1) { requestAnimationFrame(frame); return; }
-    dot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' })
-      .onfinish = function () { dot.remove(); };
+    if (p < 1) requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 }

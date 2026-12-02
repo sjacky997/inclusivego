@@ -1,10 +1,12 @@
-"""從 data/facilities.json 生成 map.html（獨立示意地圖原型）。
+"""從 data/facilities.json 生成 map.html（全園地圖，對齊海洋公園官方地圖站）。
 
-座標來源：每站的 point，與 solver/planner.py 計算 walk_min 時用的是同一組座標。
-地圖只做示意，不代表實際地理距離；比例與方位皆為版面需要而調整。
+底圖：assets/map/oceanpark-tc.webp（2678×2190，繁中版全園海報）
+座標：每個設施的 point {x, y, map_ref}，直接沿用官方地圖站的像素座標系
+      （map_config.json: width=2678, height=2190），標記因此落在官方圖上
+      對應建築物的位置，不需要另外換算。
 
 執行：python3 scripts/build_map.py
-輸出：map.html（單檔、內嵌資料、開檔即用，不需 serve.py）
+輸出：map.html（單檔，資料內嵌；底圖以相對路徑引用，需與 assets/ 同層）
 """
 
 from __future__ import annotations
@@ -16,414 +18,516 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "facilities.json"
 OUT = ROOT / "map.html"
 
-TEMPLATE = """<!DOCTYPE html>
+# 分區順序與色票（沿用官方海報圖例的色系）
+ZONE_STYLE = {
+    "正門外": ("entrance", "#3F8F5F"),
+    "夢幻水都": ("aqua", "#E0A21B"),
+    "亞洲動物天地": ("asian", "#D2402F"),
+    "威威天地": ("whiskers", "#DE7B33"),
+}
+ZONE_ORDER = ["正門外", "夢幻水都", "亞洲動物天地", "威威天地"]
+
+SENSORY = [
+    ("sound", "聲音"),
+    ("light", "光線"),
+    ("crowd", "人流"),
+    ("enclosed", "封閉感"),
+    ("smell", "氣味"),
+    ("cold", "溫度"),
+    ("wet", "濕滑"),
+    ("motion", "動態"),
+]
+
+TEMPLATE = r"""<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>InclusiveGo 感官示意地圖 | 海洋公園</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>InclusiveGo 全園地圖 | 香港海洋公園</title>
+<meta name="description" content="海洋公園全園感官地圖：17 個設施的感官提示與建議動線。">
 <style>
   :root{
-    --ink:#1c2b28; --muted:#5f6f6a; --line:#d6e3de;
-    --green:#036356; --green-soft:#e7f0ed;
-    --cream:#f8f6f1;
-    --l1:#2e7d5b; --l3:#d08d28; --l5:#b8433a;
+    --brand:#0d6fd8;
+    --ink:#16232e;
+    --muted:#5d7080;
+    --line:#dfe8ef;
+    --shadow:0 6px 20px rgba(16,40,64,.16), 0 1px 3px rgba(16,40,64,.12);
+    --shadow-lg:0 18px 46px rgba(16,40,64,.26);
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--cream);color:var(--ink);
-    font:15px/1.65 "Noto Sans TC","PingFang TC","Hiragino Sans GB",system-ui,sans-serif}
-  header{padding:22px 28px 16px;border-bottom:1px solid var(--line);background:#fff}
-  h1{margin:0 0 4px;font-size:19px;letter-spacing:.02em}
-  .sub{color:var(--muted);font-size:13px}
-  .wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0;
-    max-width:1240px;margin:0 auto;background:#fff;min-height:calc(100vh - 92px)}
-  .mapbox{padding:18px 20px 28px;border-right:1px solid var(--line);position:relative}
-  .controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-  .chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;
-    padding:5px 13px;font-size:13px;cursor:pointer;transition:.15s}
-  .chip:hover{border-color:var(--green)}
-  .chip.on{background:var(--green);color:#fff;border-color:var(--green)}
-  .chip.ghost{background:transparent;border-style:dashed}
-  .chip.ghost.on{background:var(--green);border:1px solid var(--green);color:#fff}
-  svg{width:100%;height:auto;display:block}
-  .node{cursor:pointer}
-  .node circle{transition:.15s}
-  .node:hover circle{stroke-width:4}
-  .node.selected circle{stroke:#111;stroke-width:4}
-  .node text{font-size:11.5px;fill:var(--ink);pointer-events:none}
-  .zoneband{fill:#f0f4f2}
-  .zoneband.alt{fill:#f6f8f6}
-  .zonelabel{font-size:12px;fill:#7d8c87;letter-spacing:.14em}
-  .route{fill:none;stroke:var(--green);stroke-width:2.4;stroke-dasharray:7 6;opacity:.85}
-  .stepn{font-size:10px;fill:#fff}
-  aside{padding:20px 22px 28px;overflow-y:auto}
-  .panel-empty{color:var(--muted);font-size:13.5px;line-height:1.8}
-  h2{font-size:15px;margin:0 0 2px}
-  .meta{color:var(--muted);font-size:12.5px;margin-bottom:12px}
-  table{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0 14px}
-  th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
-  th{color:var(--muted);font-weight:500;font-size:12px}
-  td.num{text-align:right;font-variant-numeric:tabular-nums}
-  .bar{display:inline-block;height:8px;border-radius:3px;vertical-align:middle;margin-left:6px}
-  .pill{display:inline-block;border:1px dashed #b9c8c2;color:var(--muted);
-    border-radius:999px;padding:1px 8px;font-size:11.5px}
-  .story{font-size:13px;color:#3a4a45;background:var(--green-soft);
-    border-left:3px solid var(--green);padding:9px 12px;border-radius:0 6px 6px 0;margin:10px 0}
-  .story b{display:block;color:var(--green);font-size:12px;margin-bottom:2px}
-  .legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;color:var(--muted);font-size:12px;margin-top:6px}
-  .badge text{pointer-events:none}
-  .ring5{fill:none;stroke:var(--l5);stroke-width:2;stroke-dasharray:2 4}
-  .ring3{fill:none;stroke:var(--l3);stroke-width:2;stroke-dasharray:6 5}
-  .frag{background:#fdf3f2;border-left:3px solid var(--l5);padding:9px 12px;border-radius:0 6px 6px 0;margin:10px 0;font-size:12.5px;color:#3a2b2a}
-  .frag b{display:block;color:var(--l5);font-size:12px;margin-bottom:4px}
-  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:-1px}
-  footer{color:var(--muted);font-size:12px;padding:14px 28px 26px;border-top:1px solid var(--line);background:#fff}
-  @media (max-width:900px){.wrap{grid-template-columns:1fr}.mapbox{border-right:0;border-bottom:1px solid var(--line)}}
+  html,body{height:100%;margin:0}
+  body{
+    font:15px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
+    color:var(--ink);background:#eef4f8;overflow:hidden;
+    -webkit-text-size-adjust:100%;
+  }
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  a{color:inherit;text-decoration:none}
+
+  /* ---------- 地圖舞台 ---------- */
+  #stage{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;background:#dcebf5}
+  #stage.dragging{cursor:grabbing}
+  #world{position:absolute;left:0;top:0;width:2678px;height:2190px;
+    transform-origin:0 0;will-change:transform}
+  #base{position:absolute;inset:0;width:100%;height:100%;display:block;
+    user-select:none;-webkit-user-drag:none;pointer-events:none}
+  #routes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  #routes path{fill:none;stroke:#0b7a5a;stroke-width:5;stroke-dasharray:13 11;
+    stroke-linecap:round;opacity:.92;filter:drop-shadow(0 2px 3px rgba(255,255,255,.9))}
+
+  /* ---------- 標記 ---------- */
+  .pin{position:absolute;width:0;height:0}
+  .pin-in{position:absolute;left:0;top:0;transform:scale(var(--inv,1));
+    transform-origin:0 0;white-space:nowrap}
+  .dot{position:absolute;left:0;top:0;transform:translate(-50%,-50%);
+    display:flex;align-items:center;justify-content:center;
+    width:30px;height:30px;border-radius:50%;background:var(--zc);color:#fff;
+    font-size:13px;font-weight:700;letter-spacing:.02em;
+    border:3px solid #fff;box-shadow:0 3px 10px rgba(10,30,50,.35);
+    transition:transform .12s ease}
+  .pin:hover .dot{transform:translate(-50%,-50%) scale(1.18)}
+  .pin.sel .dot{box-shadow:0 0 0 4px rgba(13,111,216,.35),0 3px 10px rgba(10,30,50,.35)}
+
+  .card{display:none;position:absolute;left:0;bottom:17px;transform:translateX(-50%);
+    border-radius:11px;background:#fff;
+    box-shadow:var(--shadow);border:1px solid rgba(16,40,64,.07)}
+  .card::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;
+    width:14px;height:14px;background:#fff;border-right:1px solid rgba(16,40,64,.07);
+    border-bottom:1px solid rgba(16,40,64,.07);transform:rotate(45deg);border-radius:0 0 3px 0}
+  .card-h{display:flex;align-items:center;gap:6px;padding:3px 10px;background:var(--zc);
+    color:#fff;font-size:11px;font-weight:600;letter-spacing:.04em;
+    border-radius:10px 10px 0 0}
+  .card-b{padding:6px 11px 7px;text-align:center}
+  .card-n{font-size:13px;font-weight:700;line-height:1.3}
+  .card-m{font-size:11px;color:var(--muted);margin-top:1px}
+
+  #world.mode-card .card{display:block}
+  #world.mode-card .dot{width:16px;height:16px;border-width:3px;font-size:0}
+
+  /* ---------- 頂部分類 ---------- */
+  .topbar{position:fixed;left:0;right:0;top:0;z-index:20;display:flex;gap:10px;
+    align-items:flex-start;padding:14px 16px;pointer-events:none;
+    background:linear-gradient(to bottom,rgba(255,255,255,.7),rgba(255,255,255,0))}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto;flex:1 1 auto;min-width:0}
+  .pill{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 15px;
+    border-radius:999px;background:#fff;color:#23384a;font-size:14px;font-weight:600;
+    box-shadow:0 4px 14px rgba(16,40,64,.14);border:1px solid rgba(16,40,64,.06);
+    transition:background .15s,color .15s,transform .12s}
+  .pill:hover{transform:translateY(-1px)}
+  .pill .sw{width:11px;height:11px;border-radius:50%;background:var(--zc,#0d6fd8);flex:0 0 auto}
+  .pill.on{background:var(--brand);color:#fff;box-shadow:0 6px 18px rgba(13,111,216,.36)}
+  .pill.on .sw{background:#fff}
+  .pill .n{font-weight:500;opacity:.62;font-size:12.5px}
+  .pill.on .n{opacity:.8}
+  .rightbar{display:flex;gap:8px;pointer-events:auto;flex:0 0 auto}
+  .ghost{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;
+    border-radius:999px;background:#fff;font-size:14px;font-weight:600;
+    box-shadow:0 4px 14px rgba(16,40,64,.14);border:1px solid rgba(16,40,64,.06)}
+  .ghost:hover{color:var(--brand)}
+  .ghost.on{background:#0b7a5a;color:#fff;border-color:#0b7a5a}
+  .ghost.on:hover{color:#fff}
+
+  /* ---------- 右下控制 ---------- */
+  .zoomctl{position:fixed;right:16px;bottom:22px;z-index:20;display:flex;flex-direction:column;gap:10px}
+  .zbtn{width:46px;height:46px;border-radius:50%;background:#fff;color:#23384a;
+    display:grid;place-items:center;box-shadow:0 6px 18px rgba(16,40,64,.2);
+    border:1px solid rgba(16,40,64,.06);font-size:20px;line-height:1}
+  .zbtn:hover{color:var(--brand)}
+  .zbtn svg{width:21px;height:21px}
+
+  /* ---------- 資訊卡 ---------- */
+  .sheet{position:fixed;z-index:30;right:16px;bottom:88px;width:min(344px,calc(100vw - 32px));
+    max-height:min(66vh,560px);overflow:auto;background:#fff;border-radius:18px;
+    box-shadow:var(--shadow-lg);border:1px solid rgba(16,40,64,.08);
+    transform:translateY(14px);opacity:0;pointer-events:none;transition:.18s ease}
+  .sheet.on{transform:none;opacity:1;pointer-events:auto}
+  .sheet-top{position:sticky;top:0;display:flex;align-items:flex-start;gap:10px;
+    padding:14px 14px 10px;background:#fff;border-bottom:1px solid var(--line)}
+  .sheet-zone{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;
+    color:var(--zc);letter-spacing:.03em}
+  .sheet-zone i{width:9px;height:9px;border-radius:50%;background:var(--zc);display:block}
+  .sheet h2{margin:3px 0 0;font-size:18px;line-height:1.35}
+  .sheet-close{margin-left:auto;width:30px;height:30px;border-radius:50%;background:#f1f5f8;
+    display:grid;place-items:center;font-size:15px;color:var(--muted);flex:0 0 auto}
+  .sheet-body{padding:12px 14px 16px}
+  .meta{display:flex;gap:14px;font-size:13px;color:var(--muted);margin-bottom:12px;flex-wrap:wrap}
+  .meta b{color:var(--ink);font-weight:700}
+  .sens{display:grid;grid-template-columns:52px 1fr;gap:7px 10px;align-items:center;font-size:13px}
+  .sens .lab{color:var(--muted)}
+  .bar{display:flex;gap:4px}
+  .bar i{width:16px;height:7px;border-radius:3px;background:#e6edf3}
+  .bar i.f1{background:#7fb894}.bar i.f2{background:#dfc04a}
+  .bar i.f3{background:#e08a3c}.bar i.f4{background:#cf4a3d}.bar i.f5{background:#a8241c}
+  .story{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px;
+    line-height:1.75;color:#31465a}
+  .story b{display:block;font-size:12px;letter-spacing:.08em;color:var(--muted);margin:10px 0 3px}
+  .story b:first-child{margin-top:0}
+  .note{margin-top:12px;padding:9px 11px;border-radius:10px;background:#f4f8fb;
+    border:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+
+  .hint{position:fixed;left:16px;bottom:22px;z-index:20;display:flex;align-items:center;gap:9px;
+    padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.94);
+    box-shadow:0 4px 14px rgba(16,40,64,.14);font-size:12.5px;color:var(--muted);
+    transition:opacity .3s}
+  .hint.gone{opacity:0;pointer-events:none}
+
+  @media (max-width:760px){
+    .topbar{padding:10px 10px;gap:6px}
+    .pill{height:36px;padding:0 11px;font-size:13px}
+    .pill .n{display:none}
+    .ghost{height:36px;padding:0 11px;font-size:13px}
+    .zbtn{width:42px;height:42px}
+    .sheet{right:10px;left:10px;width:auto;bottom:74px;max-height:60vh}
+    .hint{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1>InclusiveGo 感官示意地圖</h1>
-  <div class="sub">17 個站點 · 四區 · 感官值 1–5，數值越低越適合感官敏感旅客。點擊站點查看細節；站點旁的 ×1／×2 表示該站有幾個脆弱格（一偏一級就翻轉的格子）。</div>
-</header>
 
-<div class="wrap">
-  <div class="mapbox">
-    <div class="controls" id="dims"></div>
-    <div class="controls">
-      <button class="chip ghost" id="routeBtn">顯示建議動線</button>
-      <button class="chip ghost" id="fiveBtn">只顯示 5 級</button>
-    </div>
-    <svg id="map" viewBox="0 0 1180 1660" role="img" aria-label="海洋公園四區低密度示意地圖"></svg>
-    <div class="legend">
-      <span><i class="dot" style="background:var(--l1)"></i>1–2 低</span>
-      <span><i class="dot" style="background:var(--l3)"></i>3 中</span>
-      <span><i class="dot" style="background:var(--l5)"></i>4–5 高</span>
-      <span>虛線＝按分區順序的示意動線，非實際步行路徑</span>
-      <span><b style="color:var(--l5)">×2</b>＝脆弱格數量（僅總覽時顯示，2 個代表該站有兩格一偏就翻轉）</span>
-      <span>外環＝該維度下的脆弱格（紅＝值 5，降一級即納入；琥珀＝值 3，升一級即排除）</span>
-    </div>
+<div id="stage" aria-label="海洋公園全園地圖">
+  <div id="world" class="mode-dot">
+    <img id="base" src="assets/map/oceanpark-tc.webp" alt="香港海洋公園全園地圖" draggable="false">
+    <svg id="routes" viewBox="0 0 2678 2190" aria-hidden="true"></svg>
+    <div id="pins"></div>
   </div>
-  <aside id="panel">
-    <div class="panel-empty">
-      點選任一站點，這裡會顯示該站的八維感官值、停留時間、步行分鐘、無障礙五欄與現場描述。<br><br>
-      切換上方維度，可看出同一組站點在不同觸發條件下的差異——例如「聲音」多為 5 級、「人群」則分散在 1 與 5。
-    </div>
-  </aside>
 </div>
 
-<footer>
-  資料來源：<code>data/facilities.json</code>（<code>point</code> 與 <code>walk_min</code> 同源）。此圖為版面示意，未按實際地理比例或方位；無障礙五欄目前皆為「未確認」，非「可通行」。
-</footer>
+<div class="topbar">
+  <div class="pills" id="pills" role="group" aria-label="分區篩選"></div>
+  <div class="rightbar">
+    <button class="ghost" id="routeBtn" type="button" aria-pressed="false">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+      <span class="lbl-long">建議動線</span>
+    </button>
+    <a class="ghost" href="index.html" aria-label="返回行程規劃">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      <span class="lbl-long">行程</span>
+    </a>
+  </div>
+</div>
+
+<div class="zoomctl">
+  <button class="zbtn" id="zin" type="button" aria-label="放大">＋</button>
+  <button class="zbtn" id="zout" type="button" aria-label="縮小">−</button>
+  <button class="zbtn" id="zfit" type="button" aria-label="重設視圖">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/>
+    </svg>
+  </button>
+</div>
+
+<div class="hint" id="hint">拖曳移動・滾輪或雙指縮放・點標記看感官提示</div>
+
+<aside class="sheet" id="sheet" aria-live="polite"></aside>
 
 <script>
-const STATIONS = __DATA__;
-const FRAGILE = __FRAGILE__;
+const MAP = __MAP__;
+const ZONES = __ZONES__;
+const FAC = __FAC__;
 
-const DIMS = [
-  ["sound","聲音"],["light","光線"],["crowd","人群"],["enclosed","封閉感"],
-  ["smell","氣味"],["cold","低溫"],["wet","濕滑"],["motion","動態"]
-];
-const ZONE_ORDER = ["正門外","夢幻水都","亞洲動物天地","威威天地"];
-const LEVEL_NAME = {1:"低",2:"偏低",3:"中",4:"偏高",5:"高"};
-const ACCESS_LABEL = {
-  step_free:"無梯級通道", quiet_room:"安靜空間", queue_required:"需排隊",
-  exit_ease:"離場容易度", staff_interaction:"職員互動"
-};
+const stage = document.getElementById('stage');
+const world = document.getElementById('world');
+const pins  = document.getElementById('pins');
+const routes= document.getElementById('routes');
+const sheet = document.getElementById('sheet');
+const hint  = document.getElementById('hint');
 
-const CELLS_BY_STATION = {};
-FRAGILE.cells.forEach(c=>{
-  (CELLS_BY_STATION[c.id] = CELLS_BY_STATION[c.id] || []).push(c);
+const zoneOf = Object.fromEntries(ZONES.map(z => [z.name, z]));
+const byId = Object.fromEntries(FAC.map(f => [f.id, f]));
+let scale = 1, tx = 0, ty = 0, fitScale = 1;
+let activeZone = '全部', showRoute = false, selected = null;
+
+/* ---------- 建立標記 ---------- */
+const pinEls = new Map();
+FAC.forEach((f) => {
+  const z = zoneOf[f.zone] || {color:'#0d6fd8'};
+  const el = document.createElement('div');
+  el.className = 'pin';
+  el.style.left = f.x + 'px';
+  el.style.top  = f.y + 'px';
+  el.style.setProperty('--zc', z.color);
+  el.dataset.zone = f.zone;
+  el.dataset.id = f.id;
+  el.innerHTML =
+    '<div class="pin-in">' +
+      '<div class="dot">' + f.no + '</div>' +
+      '<div class="card">' +
+        '<div class="card-h">' + f.zone + '</div>' +
+        '<div class="card-b">' +
+          '<div class="card-n">' + f.name + '</div>' +
+          '<div class="card-m">感官 ' + f.level + '/5 ・ 約 ' + f.dur + '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  el.addEventListener('click', ev => { ev.stopPropagation(); openSheet(f.id); });
+  pins.appendChild(el);
+  pinEls.set(f.id, el);
 });
-function cellsFor(id){ return CELLS_BY_STATION[id] || []; }
-function cellFor(id, d){ return cellsFor(id).find(c=>c.dim === d) || null; }
 
-let dim = null;   // 預設總覽：顯示八維最大值與脆弱格徽章；選定維度則切換為外環模式
-let onlyFive = false;
-let showRoute = false;
-let selected = null;
+/* ---------- 分區膠囊 ---------- */
+const pills = document.getElementById('pills');
+function pillHTML(id, name, color, count, on) {
+  return '<button class="pill' + (on ? ' on' : '') + '" data-zone="' + id + '" style="--zc:' + color + '">' +
+    '<span class="sw"></span>' + name + '<span class="n">' + count + '</span></button>';
+}
+pills.innerHTML =
+  pillHTML('全部', '全部', '#0d6fd8', FAC.length, true) +
+  ZONES.map(z => pillHTML(z.name, z.name, z.color, z.count, false)).join('');
+pills.addEventListener('click', e => {
+  const b = e.target.closest('.pill'); if (!b) return;
+  activeZone = b.dataset.zone;
+  [...pills.children].forEach(p => p.classList.toggle('on', p === b));
+  applyFilter();
+});
 
-const svg = document.getElementById("map");
-
-// 分區帶狀佈局：原座標的區間距離（海濱↔入口近 500px）在示意圖上沒有意義，
-// 改為每區按站數分配高度、彼此只留 18 單位間隙；區內相對位置保留，等比壓縮。
-const LAYOUT = (()=>{
-  const out = {};
-  let y = 30;
-  // 依原始座標的南北向排序：山上的威威天地在上，入口的正門外在下
-  const zoneByY = ZONE_ORDER
-    .filter(z=>STATIONS.some(s=>s.zone===z))
-    .map(z=>({z, y: Math.min(...STATIONS.filter(s=>s.zone===z).map(s=>s.point.y))}))
-    .sort((a,b)=>a.y-b.y)
-    .map(o=>o.z);
-  zoneByY.forEach(zone=>{
-    const pts = STATIONS.filter(s=>s.zone===zone);
-    const minY = Math.min(...pts.map(p=>p.point.y));
-    const maxY = Math.max(...pts.map(p=>p.point.y));
-    const span = Math.max(maxY - minY, 60);
-    const height = Math.max(150, pts.length * 42 + 74);
-    out[zone] = {top:y, height, minY, span, scale:(height - 58) / span};
-    y += height + 22;
+function applyFilter() {
+  pinEls.forEach((el, id) => {
+    const f = byId[id];
+    el.style.display = (activeZone === '全部' || f.zone === activeZone) ? '' : 'none';
   });
-  out.__viewH = y + 20;
-  return out;
-})();
-
-const gutterX = 176;
-const gutterFont = 12.5;
-
-function fy(s){
-  const L = LAYOUT[s.zone];
-  return L.top + 30 + (s.point.y - L.minY) * L.scale;
-}
-const panel = document.getElementById("panel");
-const NS = "http://www.w3.org/2000/svg";
-
-function colorFor(v){ return v >= 4 ? "var(--l5)" : v >= 3 ? "var(--l3)" : "var(--l1)"; }
-
-function el(tag, attrs){
-  const n = document.createElementNS(NS, tag);
-  for (const k in attrs) n.setAttribute(k, attrs[k]);
-  return n;
+  if (selected && activeZone !== '全部' && byId[selected].zone !== activeZone) closeSheet();
 }
 
-function drawDims(){
-  const box = document.getElementById("dims");
-  box.innerHTML = "";
-  const all = [["all","全部站點"], ...DIMS];
-  all.forEach(([key,label])=>{
-    const b = document.createElement("button");
-    b.className = "chip" + (key === (dim || "all") ? " on" : "");
-    b.textContent = label;
-    b.onclick = () => { dim = key === "all" ? null : key; drawDims(); render(); };
-    box.appendChild(b);
-  });
+/* ---------- 視圖 ---------- */
+function viewport(){ return { w: stage.clientWidth, h: stage.clientHeight }; }
+
+function clampView() {
+  const { w, h } = viewport();
+  const iw = MAP.w * scale, ih = MAP.h * scale;
+  if (iw <= w) tx = (w - iw) / 2; else tx = Math.min(0, Math.max(w - iw, tx));
+  if (ih <= h) ty = (h - ih) / 2; else ty = Math.min(0, Math.max(h - ih, ty));
 }
 
-// 徽章避讓：三個候選位置，取第一個不與已放置徽章太近的
-const badgeSpots = [];
-function placeBadge(s){
-  const cy = fy(s);
-  const cands = [
-    {x:s.point.x+17, y:cy-15}, {x:s.point.x-17, y:cy-15}, {x:s.point.x+17, y:cy+16},
-  ];
-  const spot = cands.find(c=>!badgeSpots.some(b=>Math.abs(b.x-c.x)<26 && Math.abs(b.y-c.y)<20)) || cands[0];
-  badgeSpots.push(spot);
-  return spot;
+function apply() {
+  clampView();
+  world.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
+  world.style.setProperty('--inv', (1 / scale).toFixed(4));
+  world.classList.toggle('mode-card', scale / fitScale >= 1.28);
 }
 
-function render(){
-  svg.innerHTML = "";
-  badgeSpots.length = 0;
-  svg.setAttribute("viewBox", `0 0 1180 ${LAYOUT.__viewH}`);
+function fit() {
+  const { w, h } = viewport();
+  fitScale = Math.max(w / MAP.w, h / MAP.h);   // cover：滿版，不留邊
+  scale = fitScale;
+  tx = (w - MAP.w * scale) / 2;
+  ty = (h - MAP.h * scale) / 2;
+  apply();
+}
 
-  // 區域色帶（帶狀佈局）
-  ZONE_ORDER.forEach((zone, i)=>{
-    const L = LAYOUT[zone];
-    if (!L) return;
-    const g = el("g", {});
-    g.appendChild(el("rect", {x:150, y:L.top, width:860, height:L.height,
-      rx:18, class:"zoneband" + (i%2 ? " alt":"")}));
-    const t = el("text", {x:990, y:L.top+22, class:"zonelabel", "text-anchor":"end"});
-    t.textContent = zone;
-    g.appendChild(t);
-    const shown = STATIONS.filter(s=>s.zone===zone && visible(s)).length;
-    if (!shown) {
-      const none = el("text", {x:580, y:L.top + L.height/2, "text-anchor":"middle",
-        style:"font-size:12.5px;fill:#9aa8a3"});
-      none.textContent = onlyFive ? "本區八維皆 ≤ 3，無 5 級站" : "此條件下本區無站點";
-      g.appendChild(none);
+function zoomAt(px, py, factor) {
+  const next = Math.min(fitScale * 6, Math.max(fitScale * 0.85, scale * factor));
+  if (Math.abs(next - scale) < 1e-6) return;
+  const k = next / scale;
+  tx = px - (px - tx) * k;
+  ty = py - (py - ty) * k;
+  scale = next;
+  apply();
+}
+
+document.getElementById('zin').onclick  = () => { const v = viewport(); zoomAt(v.w/2, v.h/2, 1.35); };
+document.getElementById('zout').onclick = () => { const v = viewport(); zoomAt(v.w/2, v.h/2, 1/1.35); };
+document.getElementById('zfit').onclick = fit;
+
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = stage.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0016));
+}, { passive: false });
+
+/* 拖曳 / 雙指縮放 */
+const pts = new Map();
+let lastDist = 0, moved = 0;
+
+stage.addEventListener('pointerdown', e => {
+  if (e.target.closest('.pin')) return;
+  stage.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  moved = 0;
+  stage.classList.add('dragging');
+  if (pts.size === 2) lastDist = dist2();
+});
+stage.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  const prev = pts.get(e.pointerId);
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pts.size === 1) {
+    tx += e.clientX - prev.x;
+    ty += e.clientY - prev.y;
+    moved += Math.abs(e.clientX - prev.x) + Math.abs(e.clientY - prev.y);
+    apply();
+  } else if (pts.size === 2) {
+    const d = dist2();
+    if (lastDist > 0) {
+      const r = stage.getBoundingClientRect();
+      const [a, b] = [...pts.values()];
+      zoomAt((a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, d / lastDist);
     }
-    svg.appendChild(g);
-  });
-
-  // 動線：同區內按 walk_min 排序，還原沿動線的實際先後
-  const routeStations = ZONE_ORDER.flatMap(z =>
-    STATIONS.filter(s=>s.zone===z && visible(s))
-      .sort((a,b)=>a.walk_min-b.walk_min)
-  );
-  if (showRoute){
-    const d = routeStations.map((s,i)=>
-      (i? "L":"M") + s.point.x + " " + fy(s)
-    ).join(" ");
-    svg.appendChild(el("path", {d, class:"route"}));
-    routeStations.forEach((s,i)=>{
-      const g = el("g", {});
-      const cy = fy(s) - 18;
-      g.appendChild(el("circle", {cx:s.point.x+18, cy, r:9, fill:"#036356"}));
-      const t = el("text", {x:s.point.x+18, y:cy+3.5, "text-anchor":"middle", class:"stepn"});
-      t.textContent = (i+1);
-      g.appendChild(t);
-      svg.appendChild(g);
-    });
+    lastDist = d;
   }
-
-  // 站點
-  STATIONS.forEach(s=>{
-    if (!visible(s)) return;
-    const v = valueOf(s);
-    const g = el("g", {class:"node" + (selected === s.id ? " selected":""),
-      "data-id": s.id});
-    const cy = fy(s);
-    // A：當前維度下的脆弱格外環（只有選了具體維度才顯示）
-    const fcell = dim && selected !== s.id ? cellFor(s.id, dim) : null;
-    if (fcell){
-      g.appendChild(el("circle", {cx:s.point.x, cy, r:22,
-        class: fcell.value === 5 ? "ring5" : "ring3"}));
-    }
-    g.appendChild(el("circle", {cx:s.point.x, cy, r:16,
-      fill: colorFor(v), stroke:"#fff", "stroke-width":2}));
-    const val = el("text", {x:s.point.x, y:cy+4.5, "text-anchor":"middle",
-      style:"font-size:12px;fill:#fff;font-weight:600"});
-    val.textContent = v;
-    g.appendChild(val);
-    // B：常駐徽章，只顯示「該站有幾個脆弱格」；篩選到只剩 5 級時關掉，避免與過濾結果打架
-    const cells = cellsFor(s.id);
-    if (!onlyFive && !dim && cells.length){
-      const spot = placeBadge(s);
-      const bg = el("g", {class:"badge"});
-      const bt = el("text", {x:spot.x, y:spot.y+4, "text-anchor":"middle",
-        style:"font-size:12px;font-weight:700;fill:var(--l5);paint-order:stroke;stroke:#fff;stroke-width:3px"});
-      bt.textContent = "×" + cells.length;
-      bg.appendChild(bt);
-      g.appendChild(bg);
-    }
-    g.appendChild(el("title", {})).textContent =
-      s.name + "｜" + s.zone + (cells.length ? "｜脆弱格 " + cells.length + " 個" : "｜無脆弱格");
-    g.onclick = () => { selected = s.id; render(); renderPanel(s); };
-    svg.appendChild(g);
-  });
-
-  // 左側標籤：貼近站點自身高度，過近時向下錯開（最小 16px），引線連回站點
-  ZONE_ORDER.forEach(zone=>{
-    const b = LAYOUT[zone];
-    if (!b) return;
-    const pts = STATIONS.filter(s=>s.zone===zone && visible(s))
-      .sort((a,c)=>a.point.y-c.point.y);
-    if (!pts.length) return;
-    let ly = b.top + 40;
-    const rows = pts.map(st=>{
-      ly = Math.max(fy(st), ly);
-      const row = {st, ly};
-      ly += 20;
-      return row;
-    });
-    const overflow = rows[rows.length-1].ly - (b.bottom - 12);
-    if (overflow > 0) rows.forEach(r=>{ r.ly -= overflow; });
-
-    rows.forEach(({st, ly})=>{
-      const tw = st.name.length * gutterFont;
-      svg.appendChild(el("line", {x1:gutterX+tw+5, y1:ly-4, x2:st.point.x-16, y2:fy(st),
-        stroke:"#c6d4cf", "stroke-width":1}));
-      const t = el("text", {x:gutterX, y:ly, style:`font-size:${gutterFont}px;fill:#25332f`});
-      t.textContent = st.name;
-      svg.appendChild(t);
-    });
-  });
+});
+function endPointer(e) {
+  pts.delete(e.pointerId);
+  if (pts.size < 2) lastDist = 0;
+  if (!pts.size) stage.classList.remove('dragging');
 }
-
-function valueOf(s){
-  return dim ? s.sensory[dim] : Math.max(...Object.values(s.sensory));
+stage.addEventListener('pointerup', endPointer);
+stage.addEventListener('pointercancel', endPointer);
+function dist2() {
+  const [a, b] = [...pts.values()];
+  return Math.hypot(a.x - b.x, a.y - b.y);
 }
+stage.addEventListener('dblclick', e => {
+  const r = stage.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, 1.6);
+});
 
-function visible(s){
-  return !onlyFive || valueOf(s) >= 4;
-}
-
-function bar(v){
-  const w = v * 14;
-  return `<span class="bar" style="width:${w}px;background:${v>=4?"var(--l5)":v>=3?"var(--l3)":"var(--l1)"}"></span>`;
-}
-
-function fragileHtml(s){
-  const cells = cellsFor(s.id);
-  if (!cells.length){
-    return `<div class="frag"><b>脆弱度</b>此站八維皆不在脆弱格清單：任何一格上下偏一級，都不改變它在四個情境下的納入結果。</div>`;
-  }
-  const rows = cells.map(c=>{
-    const dir = c.value === 5 ? "降一級即納入" : "升一級即排除";
-    return `<tr><td>${DIMS.find(d=>d[0]===c.dim)[1]}</td>
-      <td style="text-align:center">${c.value}</td>
-      <td>${dir}</td><td style="text-align:center">${c.scenarios.length}</td></tr>`;
-  }).join("");
-  const names = cells.map(c=>c.scenarios).flat();
-  const uniq = [...new Set(names)];
-  return `<div class="frag"><b>脆弱度：${cells.length} 個脆弱格</b>
-    <table style="margin:6px 0 6px"><thead><tr><th style="width:52px">維度</th><th style="width:40px;text-align:center">現值</th>
-    <th>方向</th><th style="width:44px;text-align:center">情境</th></tr></thead>
-    <tbody>${rows}</tbody></table>
-    涉及情境：${uniq.join("、")}。<br>
-    「脆弱」指決策餘量只剩一級，不是數據不確定度本身；現場量這一格就能消掉它的不確定性。</div>`;
-}
-
-function renderPanel(s){
-  const rows = DIMS.map(([k,label])=>
-    `<tr><td>${label}</td><td class="num">${s.sensory[k]}　${LEVEL_NAME[s.sensory[k]]}${bar(s.sensory[k])}</td></tr>`
-  ).join("");
-
-  const accessRows = Object.keys(ACCESS_LABEL).map(k=>{
-    const val = s.access ? s.access[k] : null;
-    return `<tr><td>${ACCESS_LABEL[k]}</td><td><span class="pill">${val === null ? "未確認" : val}</span></td></tr>`;
-  }).join("");
-
-  panel.innerHTML = `
-    <h2>${s.name}</h2>
-    <div class="meta">${s.zone} · 停留 ${s.duration.min}–${s.duration.max} 分鐘${s.duration.approx ? "（約）":""} · 園內累計步行 ${s.walk_min} 分鐘</div>
-    <table><tbody>${rows}</tbody></table>
-    <div class="story"><b>我會經歷什麼</b>${s.story.experience}</div>
-    <div class="story"><b>可以先準備</b>${s.story.prep}</div>
-    <table><thead><tr><th>無障礙資訊</th><th>狀態</th></tr></thead><tbody>${accessRows}</tbody></table>
-    ${fragileHtml(s)}
-    <div class="meta">無障礙五欄尚未現場採集，一律顯示「未確認」。這裡的「未確認」不是「可通行」。</div>
-  `;
-}
-
-document.getElementById("routeBtn").onclick = (e)=>{
+/* ---------- 建議動線 ---------- */
+const routeBtn = document.getElementById('routeBtn');
+routeBtn.onclick = () => {
   showRoute = !showRoute;
-  e.currentTarget.classList.toggle("on", showRoute);
-  e.currentTarget.textContent = showRoute ? "隱藏建議動線" : "顯示建議動線";
-  render();
+  routeBtn.classList.toggle('on', showRoute);
+  routeBtn.setAttribute('aria-pressed', String(showRoute));
+  drawRoute();
 };
+function drawRoute() {
+  routes.innerHTML = '';
+  if (!showRoute) return;
+  const order = FAC.filter(f => f.route).sort((a, b) => a.route - b.route);
+  if (order.length < 2) return;
+  const d = order.map((f, i) => (i ? 'L' : 'M') + f.x + ' ' + f.y).join(' ');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', d);
+  routes.appendChild(p);
+}
 
-document.getElementById("fiveBtn").onclick = (e)=>{
-  onlyFive = !onlyFive;
-  e.currentTarget.classList.toggle("on", onlyFive);
-  render();
-};
+/* ---------- 資訊卡 ---------- */
+function bar(v) {
+  return '<span class="bar">' + [1,2,3,4,5].map(i =>
+    '<i class="' + (i <= v ? 'f' + v : '') + '"></i>').join('') + '</span>';
+}
+function openSheet(id) {
+  const f = byId[id]; if (!f) return;
+  selected = id;
+  pinEls.forEach((el, key) => el.classList.toggle('sel', key === id));
+  const z = zoneOf[f.zone] || {color:'#0d6fd8'};
+  sheet.innerHTML =
+    '<div class="sheet-top" style="--zc:' + z.color + '">' +
+      '<div><span class="sheet-zone"><i></i>' + f.zone + '</span><h2>' + f.name + '</h2></div>' +
+      '<button class="sheet-close" id="sheetClose" aria-label="關閉">✕</button>' +
+    '</div>' +
+    '<div class="sheet-body">' +
+      '<div class="meta"><span>建議停留 <b>' + f.dur + '</b></span>' +
+        '<span>步行銜接 <b>' + (f.walk != null ? f.walk + ' 分鐘' : '—') + '</b></span></div>' +
+      '<div class="sens">' +
+        f.sens.map(s => '<span class="lab">' + s[0] + '</span>' + bar(s[1])).join('') +
+      '</div>' +
+      '<div class="story">' +
+        '<b>會發生什麼</b>' + f.story.experience +
+        '<b>可以先準備</b>' + f.story.prep +
+      '</div>' +
+      '<div class="note">無障礙設施仍在與公園核實，未確認前不標示「可直達」或「設有安靜空間」。</div>' +
+    '</div>';
+  sheet.classList.add('on');
+  document.getElementById('sheetClose').onclick = closeSheet;
+  panTo(f.x, f.y);
+}
+function panTo(x, y) {
+  const { w, h } = viewport();
+  const target = Math.max(scale, fitScale * 1.9);
+  if (target > scale) {
+    const k = target / scale;
+    tx = w / 2 - (x * scale) * k;
+    ty = h / 2 - (y * scale) * k;
+    scale = target;
+  } else {
+    tx = w / 2 - x * scale;
+    ty = h / 2 - y * scale;
+  }
+  apply();
+}
+function closeSheet() {
+  sheet.classList.remove('on');
+  selected = null;
+  pinEls.forEach(el => el.classList.remove('sel'));
+}
+stage.addEventListener('click', e => {
+  if (moved > 6) return;
+  if (!e.target.closest('.pin')) closeSheet();
+});
 
-drawDims();
-render();
+/* ---------- 啟動 ---------- */
+window.addEventListener('resize', () => { fit(); });
+fit();
+setTimeout(() => hint.classList.add('gone'), 7000);
+window.addEventListener('keydown', e => {
+  const v = viewport();
+  if (e.key === '+' || e.key === '=') zoomAt(v.w/2, v.h/2, 1.3);
+  if (e.key === '-') zoomAt(v.w/2, v.h/2, 1/1.3);
+  if (e.key === '0') fit();
+  if (e.key === 'Escape') closeSheet();
+});
 </script>
 </body>
 </html>
 """
 
 
+def build() -> str:
+    raw = json.loads(DATA.read_text(encoding="utf-8"))
+    facilities = raw["facilities"]
+
+    zones = []
+    for name in ZONE_ORDER:
+        members = [f for f in facilities if f["zone"] == name]
+        if not members:
+            continue
+        zid, color = ZONE_STYLE[name]
+        zones.append({"id": zid, "name": name, "color": color, "count": len(members)})
+
+    payload = []
+    for f in facilities:
+        point = f["point"]
+        sens = f["sensory"]
+        dur = f["duration"]
+        payload.append({
+            "id": f["id"],
+            "name": f["name"],
+            "zone": f["zone"],
+            "x": point["x"],
+            "y": point["y"],
+            "dur": f"{dur['min']}–{dur['max']} 分鐘",
+            "walk": f.get("walk_min"),
+            "route": f.get("legacy_rank"),
+            "level": max(sens.values()),
+            "sens": [[label, sens[key]] for key, label in SENSORY],
+            "story": {
+                "experience": f["story"]["experience"],
+                "prep": f["story"]["prep"],
+            },
+        })
+    payload.sort(key=lambda item: (ZONE_ORDER.index(item["zone"]), item["route"] or 99))
+    for i, item in enumerate(payload, 1):
+        item["no"] = i
+
+    map_meta = {"w": 2678, "h": 2190, "src": "assets/map/oceanpark-tc.webp"}
+
+    def dump(obj):
+        return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+
+    return (TEMPLATE
+            .replace("__MAP__", dump(map_meta))
+            .replace("__ZONES__", dump(zones))
+            .replace("__FAC__", dump(payload)))
+
+
 def main() -> None:
-    payload = json.loads(DATA.read_text(encoding="utf-8"))
-    stations = payload["facilities"]
-    slim = [
-        {
-            "id": s["id"],
-            "name": s["name"],
-            "zone": s["zone"],
-            "duration": s["duration"],
-            "sensory": s["sensory"],
-            "story": s.get("story", {}),
-            "point": s["point"],
-            "access": s.get("access", {}),
-            "walk_min": s.get("walk_min", 0),
-        }
-        for s in stations
-    ]
-    data_js = json.dumps(slim, ensure_ascii=False, separators=(",", ":"))
-    fragile = json.loads((ROOT / "data" / "fragile-cells.json").read_text(encoding="utf-8"))
-    fragile_js = json.dumps(fragile, ensure_ascii=False, separators=(",", ":"))
-    OUT.write_text(
-        TEMPLATE.replace("__DATA__", data_js).replace("__FRAGILE__", fragile_js),
-        encoding="utf-8",
-    )
-    print(f"已寫入 {OUT.relative_to(ROOT)}：{len(slim)} 站、{fragile['fragile_cells']} 個脆弱格，{OUT.stat().st_size} bytes")
+    html = build()
+    OUT.write_text(html, encoding="utf-8")
+    print(f"已生成 {OUT.name}：{len(html):,} 字元")
 
 
 if __name__ == "__main__":

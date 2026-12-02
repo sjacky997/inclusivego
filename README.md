@@ -1,8 +1,8 @@
 # InclusiveGo 共融智遊｜場地資料包
 
-海洋公園海濱樂園 17 個設施的資料契約，供行程規劃、行前故事與地圖使用。
+海洋公園 17 個設施的資料契約，供行程規劃、行前故事與地圖使用。
 
-**兩個入口**：`index.html` 是七題問卷與路線頁（需 `python3 serve.py` 才有資料）；`map.html` 是同資料的感官示意地圖（單檔、`file://` 直接可開）。問卷頁右上角有「感官地圖 ↗」可跳轉。
+**兩個入口**：`index.html` 是七題問卷與路線頁（需 `python3 serve.py` 才有資料）；`map.html` 是全園互動地圖（單檔、`file://` 直接可開，底圖另需 `assets/map/` 同層）。問卷頁右上角有「全園地圖 ↗」可跳轉。
 
 **資料只有一份**：`data/facilities.json`。`index.html` 啟動時讀取它，不再內嵌副本。
 
@@ -40,7 +40,7 @@ python3 scripts/build_map.py                 # 重新生成 map.html
   "sensory": { "sound": 1, "light": 3, "crowd": 1, "enclosed": 3,
                "smell": 1, "cold": 3, "wet": 1, "motion": 1 },
   "story": { "experience": "我會進入一個較小的動物展館……", "prep": "我可以戴帽……" },
-  "point": { "x": 540, "y": 1460, "map_ref": "waterfront-base-1" },
+  "point": { "x": 568, "y": 1581, "map_ref": "oceanpark-full-tc-2678x2190" },
   "access": { "step_free": null, "quiet_room": null, "queue_required": null,
               "exit_ease": null, "staff_interaction": null },
   "walk_min": 1,
@@ -127,22 +127,25 @@ POST /api/plan
 
 一鍵重現：`bash scripts/reproduce.sh`（五步：資料契約 → 單元測試 → 固定輸入雜湊 → 穩健度基準 → 前端語法）。別人 clone 這份儲存庫跑同一條指令，應得到同一組數字；`scripts/expected_sim.json` 是穩健度基準，改動若使其不符，CI 的 `sim_check` 會以 1 退出。
 
-## 示意地圖
+## 全園地圖
 
-`map.html` 是獨立單檔（內嵌資料、`file://` 直接可開），呈現 17 站與四區的感官分佈：
+園方回饋不要局部地圖。`map.html` 已改為海洋公園**整個園區**（海濱樂園＋高峰樂園），與官方地圖站 `map.oceanpark.com.hk` 同一張海報、同一套座標系：
 
-- 總覽（「全部站點」）時，站點旁的 `×1`／`×2` 是該站的脆弱格數：該格上下偏一級就會改變它在至少一個情境下的納入結果；
-- 選定某一維度時，該維度下的脆弱格以虛線外環標出——紅環＝值 5（降一級即納入），琥珀環＝值 3（升一級即排除）；
-- 「只顯示 5 級」對應 8 個 5 級站，也是穩健度分析裡「降一級即納入」的那批；此時徽章自動收起，避免與過濾結果打架；
-- 點站點顯示八維數值、停留時間、步行分鐘、無障礙五欄（現皆「未確認」）與該站的脆弱格清單。
+- **座標系 2678×2190**，與官方 `assets/data/map_config.json` 的 `width`/`height` 完全一致。17 個設施的 `point.x/y` 直接取自官方 `attractions.json` 的景點座標（`crocoland`、`grand_aquarium`、`slc`…），因此標記落在官方圖上對應的 A/B/C/D 編號徽章上，不是目測對位。
+- **底圖** `assets/map/oceanpark-tc.webp`（2678×2190、WebP q82、733 KB）：由官方繁中圖磚 `/tiles_tc/{z}/{row}/{col}.webp` 拼成 5410×4426 後縮製。官方缺 4 張圖磚（伺服器回 200 + SPA HTML 而非 404），已用上一層 z1 圖磚局部放大補齊。
+- **互動**：滿版顯示（`cover`）、以游標為中心滾輪縮放、拖曳、雙指 pinch、雙擊放大、`＋／−／⤢` 浮動鈕、鍵盤 `+ - 0 Esc`。
+- **標記兩種形態**：拉近到 `scale / fitScale ≥ 1.28` 時圓點長成白色圓角卡（彩色標題條＋下方三角指向），與官方視覺語言一致；卡片模式下圓點縮到 16px 保留錨點。
+- **分區膠囊**：全部 17／正門外 1／夢幻水都 5／亞洲動物天地 4／威威天地 7，各帶分區色點與數量。
+- **點標記**會置中並放大，右側資訊卡顯示建議停留、步行銜接、八維感官、兩段故事，以及固定的「無障礙設施未核實」免責語。
 
-`map.html` 是生成物，來源是 `data/facilities.json` 與 `data/fragile-cells.json`：改資料後執行 `python3 scripts/build_map.py` 重新生成。
-CI 會重跑該腳本並比對 `git diff --exit-code map.html`，生成物與源碼不一致即失敗。
+`index.html` 的結果頁嵌入同一張全園底圖（`viewBox="0 0 2678 2190"`，入口 `(631,1566)`，紅線 0→4 站），首頁不再內嵌 322 KB 的 base64 局部底圖，體積由 1.65 MB 降到 1.33 MB。
 
-`data/fragile-cells.json` 由 `python3 scripts/fragile_cells.py` 從 `scripts/sim_sensory.py` 的單格擾動重算而來（12 格 / 10 站），不手寫。
-地圖標記與穩健度報告因此共用同一份來源；要改脆弱格定義，改 `sim_sensory.py` 後重跑兩支腳本，CI 的 `fragile_cells.py --check` 會擋下沒同步的情況。
+`map.html` 是生成物，來源是 `data/facilities.json`：改資料後執行 `python3 scripts/build_map.py` 重新生成。
 
-地圖為版面示意，未按實際地理比例或方位；「建議動線」是分區順序的連線，不是實際步行路徑。
+### 底圖授權（交付前必讀）
+
+底圖取自海洋公園官方地圖站的公開圖磚，僅供本專案與園方內部評審使用。若要公開發佈、上架或交付園方以外的第三方，需先取得園方書面授權；否則應改為 `iframe` 直接嵌入官方地圖站，或由園方提供原始底圖檔。`assets/map/oceanpark-tc.webp` 因此不應視為可自由再授權的素材。
+
 
 ## 常見問題
 
@@ -154,6 +157,6 @@ CI 會重跑該腳本並比對 `git diff --exit-code map.html`，生成物與源
 
 ## 版本
 
-`2026.11.10`｜最後更新 2026-11-18｜access 欄位與 12 格感官值待現場核實
+`2026.12.1`｜最後更新 2026-12-02｜access 欄位與 12 格感官值待現場核實
 
-自 `2026.11.5` 起含 `walk_min` 與敏感度分析；`2026.11.7`–`2026.11.9` 加入穩健度模擬、CI 護欄、附錄 F 與 handling 語義文件；`2026.11.10` 加入示意地圖與生成物一致性檢查。
+自 `2026.11.5` 起含 `walk_min` 與敏感度分析；`2026.11.7`–`2026.11.9` 加入穩健度模擬、CI 護欄、附錄 F 與 handling 語義文件；`2026.11.10` 加入示意地圖與生成物一致性檢查；`2026.12.1` 改為全園地圖、改用官方 2678×2190 座標系。

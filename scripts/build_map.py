@@ -241,14 +241,19 @@ TEMPLATE = r"""<!DOCTYPE html>
   .dr-src{margin:8px 0 0;font-size:11px;line-height:1.55;color:var(--muted)}
 
   @media (max-width:760px){
-    .topbar{padding:10px 10px;gap:6px}
-    .pill{height:36px;padding:0 11px;font-size:13px}
+    .topbar{flex-direction:column;align-items:stretch;padding:8px 8px 0;gap:6px;
+      background:linear-gradient(to bottom,rgba(255,255,255,.86),rgba(255,255,255,.5) 70%,rgba(255,255,255,0))}
+    .pills{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:2px;
+      scrollbar-width:none;-ms-overflow-style:none}
+    .pills::-webkit-scrollbar{display:none}
+    .pill{flex:0 0 auto;height:34px;padding:0 10px;font-size:12.5px;gap:5px}
     .pill .n{display:none}
-    .ghost{height:36px;padding:0 11px;font-size:13px}
+    .rightbar{justify-content:flex-end;flex-wrap:wrap;gap:6px}
+    .ghost{height:34px;padding:0 10px;font-size:12.5px}
     .zbtn{width:42px;height:42px}
-    .sheet{right:10px;left:10px;width:auto;bottom:74px;max-height:60vh}
+    .sheet{right:10px;left:10px;width:auto;bottom:74px;max-height:56vh}
     .hint{display:none}
-    .drawer{left:8px;right:8px;width:auto;top:62px;max-height:56vh}
+    .drawer{left:8px;right:8px;width:auto;top:92px;max-height:54vh}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>

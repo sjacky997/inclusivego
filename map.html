@@ -666,22 +666,25 @@ function drawRoute(animate, list) {
     }
   }
 
-  const last = order[order.length - 1];
+  if (!draw) return;
   const dot = document.createElementNS(NS, 'circle');
   dot.setAttribute('r', 10);
   dot.setAttribute('class', 'runner');
-  dot.setAttribute('cx', last.x); dot.setAttribute('cy', last.y);
-  if (draw) {
-    const am = document.createElementNS(NS, 'animateMotion');
-    am.setAttribute('path', d);
-    am.setAttribute('dur', '2.4s');
-    am.setAttribute('fill', 'freeze');
-    am.setAttribute('calcMode', 'spline');
-    am.setAttribute('keyTimes', '0;1');
-    am.setAttribute('keySplines', '.45 .05 .35 1');
-    dot.appendChild(am);
-  }
+  dot.setAttribute('cx', 0); dot.setAttribute('cy', 0);   // 位置完全交給 animateMotion，否則會疊加兩次位移
+  const am = document.createElementNS(NS, 'animateMotion');
+  am.setAttribute('path', d);
+  am.setAttribute('dur', '2.4s');
+  am.setAttribute('fill', 'freeze');
+  am.setAttribute('calcMode', 'spline');
+  am.setAttribute('keyTimes', '0;1');
+  am.setAttribute('keySplines', '.45 .05 .35 1');
+  dot.appendChild(am);
   routes.appendChild(dot);
+  setTimeout(function () {
+    if (!dot.isConnected) return;
+    dot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 0, fill: 'forwards' })
+      .onfinish = function () { dot.remove(); };
+  }, 2450);
 }
 
 /* ---------- 帶入個人化路線（?route=id,id,...） ---------- */

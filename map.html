@@ -32,8 +32,11 @@
   #base{position:absolute;inset:0;width:100%;height:100%;display:block;
     user-select:none;-webkit-user-drag:none;pointer-events:none}
   #routes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-  #routes path{fill:none;stroke:#0b7a5a;stroke-width:5;stroke-dasharray:13 11;
-    stroke-linecap:round;opacity:.92;filter:drop-shadow(0 2px 3px rgba(255,255,255,.9))}
+  #routes .halo{fill:none;stroke:#fff;stroke-width:16;opacity:.9;stroke-linecap:round;stroke-linejoin:round}
+  #routes .hop{fill:none;stroke:#0b7a5a;stroke-width:5;stroke-dasharray:20 16;opacity:.55;stroke-linecap:round}
+  #routes .line{fill:none;stroke:#0b7a5a;stroke-width:7;opacity:.95;
+    stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,60,40,.35))}
+  #routes .runner{fill:#ff8a00;stroke:#fff;stroke-width:3;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 
   /* ---------- 標記 ---------- */
   .pin{position:absolute;width:0;height:0}
@@ -581,17 +584,63 @@ routeBtn.onclick = () => {
   showRoute = !showRoute;
   routeBtn.classList.toggle('on', showRoute);
   routeBtn.setAttribute('aria-pressed', String(showRoute));
-  drawRoute();
+  drawRoute(true);
 };
-function drawRoute() {
+const NS = 'http://www.w3.org/2000/svg';
+const REDUCE = matchMedia('(prefers-reduced-motion:reduce)');
+function drawRoute(animate) {
   routes.innerHTML = '';
   if (!showRoute) return;
   const order = FAC.filter(f => f.route).sort((a, b) => a.route - b.route);
   if (order.length < 2) return;
   const d = order.map((f, i) => (i ? 'L' : 'M') + f.x + ' ' + f.y).join(' ');
-  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  p.setAttribute('d', d);
-  routes.appendChild(p);
+  const segs = [];
+  for (let i = 1; i < order.length; i++) segs.push([order[i - 1], order[i]]);
+  const same = segs.filter(sg => sg[0].zone === sg[1].zone);
+  const cross = segs.filter(sg => sg[0].zone !== sg[1].zone);
+  const segPath = list => list.map(sg => 'M' + sg[0].x + ' ' + sg[0].y + 'L' + sg[1].x + ' ' + sg[1].y).join('');
+
+  const mk = (cls, dd) => { const e = document.createElementNS(NS, 'path'); e.setAttribute('d', dd); e.setAttribute('class', cls); routes.appendChild(e); return e; };
+  const hop = cross.length ? mk('hop', segPath(cross)) : null;
+  const halo = mk('halo', segPath(same));
+  const line = mk('line', segPath(same));
+
+  const len = line.getTotalLength();
+  const draw = animate && !REDUCE.matches;
+  [halo, line].forEach(p => {
+    p.style.strokeDasharray = len + 'px';
+    p.style.strokeDashoffset = draw ? len + 'px' : '0px';
+  });
+  if (draw && line.animate) {
+    [halo, line].forEach(p => p.animate(
+      [{ strokeDashoffset: len + 'px' }, { strokeDashoffset: '0px' }],
+      { duration: 2400, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' }
+    ));
+  }
+  if (hop) {
+    hop.style.opacity = draw ? '0' : '.55';
+    if (draw) {
+      hop.animate([{ opacity: 0 }, { opacity: .55 }],
+        { duration: 600, delay: 1900, easing: 'ease-out', fill: 'forwards' });
+    }
+  }
+
+  const last = order[order.length - 1];
+  const dot = document.createElementNS(NS, 'circle');
+  dot.setAttribute('r', 10);
+  dot.setAttribute('class', 'runner');
+  dot.setAttribute('cx', last.x); dot.setAttribute('cy', last.y);
+  if (draw) {
+    const am = document.createElementNS(NS, 'animateMotion');
+    am.setAttribute('path', d);
+    am.setAttribute('dur', '2.4s');
+    am.setAttribute('fill', 'freeze');
+    am.setAttribute('calcMode', 'spline');
+    am.setAttribute('keyTimes', '0;1');
+    am.setAttribute('keySplines', '.45 .05 .35 1');
+    dot.appendChild(am);
+  }
+  routes.appendChild(dot);
 }
 
 /* ---------- 資訊卡 ---------- */

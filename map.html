@@ -661,8 +661,11 @@ function drawRoute(animate, list) {
   }
   const mk = (cls, dd) => { const e = document.createElementNS(NS, 'path'); e.setAttribute('d', dd); e.setAttribute('class', cls + mine); routes.appendChild(e); return e; };
   const hop = (cross.length && same !== cross) ? mk('hop', segPath(cross)) : null;
-  const halo = mk('halo', segPath(same));
-  const line = mk('line', segPath(same));
+  // 個人化路線用單一條連續子路徑（M…L…L…），虛線偏移才會由起點順序畫到尾；
+  // 若拆成多段 M…L 子路徑，偏移會令尾段先亮，看起來就像另一條線自己跑。
+  const geom = personal ? d : segPath(same);
+  const halo = mk('halo', geom);
+  const line = mk('line', geom);
 
   if (routeAnim) { cancelAnimationFrame(routeAnim); routeAnim = 0; }
   const len = line.getTotalLength();

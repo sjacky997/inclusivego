@@ -648,43 +648,41 @@ function drawRoute(animate, list) {
 
   const len = line.getTotalLength();
   const draw = animate && !REDUCE.matches;
-  [halo, line].forEach(p => {
+  [halo, line].forEach(function (p) {
     p.style.strokeDasharray = len + 'px';
     p.style.strokeDashoffset = draw ? len + 'px' : '0px';
   });
-  if (draw && line.animate) {
-    [halo, line].forEach(p => p.animate(
-      [{ strokeDashoffset: len + 'px' }, { strokeDashoffset: '0px' }],
-      { duration: 2400, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' }
-    ));
-  }
   if (hop) {
     hop.style.opacity = draw ? '0' : '.55';
-    if (draw) {
-      hop.animate([{ opacity: 0 }, { opacity: .55 }],
-        { duration: 600, delay: 1900, easing: 'ease-out', fill: 'forwards' });
-    }
+    if (draw) hop.animate([{ opacity: 0 }, { opacity: .55 }],
+      { duration: 600, delay: 1900, easing: 'ease-out', fill: 'forwards' });
   }
-
   if (!draw) return;
+
   const dot = document.createElementNS(NS, 'circle');
   dot.setAttribute('r', 10);
   dot.setAttribute('class', 'runner');
-  dot.setAttribute('cx', 0); dot.setAttribute('cy', 0);   // 位置完全交給 animateMotion，否則會疊加兩次位移
-  const am = document.createElementNS(NS, 'animateMotion');
-  am.setAttribute('path', d);
-  am.setAttribute('dur', '2.4s');
-  am.setAttribute('fill', 'freeze');
-  am.setAttribute('calcMode', 'spline');
-  am.setAttribute('keyTimes', '0;1');
-  am.setAttribute('keySplines', '.45 .05 .35 1');
-  dot.appendChild(am);
+  dot.setAttribute('cx', 0); dot.setAttribute('cy', 0);
   routes.appendChild(dot);
-  setTimeout(function () {
-    if (!dot.isConnected) return;
-    dot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 0, fill: 'forwards' })
+
+  // 線與點由同一個 rAF 迴圈推進，兩者永遠同一個進度，不會一前一後
+  const DUR = 2400;
+  const t0 = performance.now();
+  const ease = function (t) { return t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t); };
+  function frame(now) {
+    const p = Math.min(1, (now - t0) / DUR);
+    const e = ease(p);
+    const off = (len * (1 - e)) + 'px';
+    line.style.strokeDashoffset = off;
+    halo.style.strokeDashoffset = off;
+    const pt = line.getPointAtLength(len * e);
+    dot.setAttribute('cx', pt.x);
+    dot.setAttribute('cy', pt.y);
+    if (p < 1) { requestAnimationFrame(frame); return; }
+    dot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' })
       .onfinish = function () { dot.remove(); };
-  }, 2450);
+  }
+  requestAnimationFrame(frame);
 }
 
 /* ---------- 帶入個人化路線（?route=id,id,...） ---------- */

@@ -1,0 +1,134 @@
+[
+  {
+    "name": "Tuxedos Restaurant",
+    "x": 1089,
+    "y": 825,
+    "api_key": "tuxedosrestaurant",
+    "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/dining-shopping/restaurants/tuxedos-restaurant",
+    "thumbnail": 2,
+    "region": "waterfront",
+    "tags": [
+      "western",
+      "fine_signature_dining",
+      "table_service",
+      "kids_meal",
+      "lunch",
+      "dinner"
+    ],
+    "price_range": "200plus"
+  },
+  {
+    "name": "Club Panda",
+    "x": 612,
+    "y": 797,
+    "api_key": "clubpanda",
+    "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/dining-shopping/restaurants/club-panda",
+    "region": "waterfront",
+    "tags": [
+      "hong_kong_style",
+      "kids_meal",
+      "lunch",
+      "fast_food",
+      "self_service",
+      "halal_food",
+      "vegetarian_food"
+    ],
+    "price_range": "100-200"
+  },
+  {
+    "name": "Aqua City Bakery",
+    "x": 885,
+    "y": 1385,
+    "api_key": "aquacitybakery",
+    "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/dining-shopping/restaurants/aqua-city-bakery",
+    "region": "waterfront",
+    "tags": [
+      "barkery"
+    ],
+    "price_range": "100andunder"
+  },
+  {
+    "name": "Neptune's Restaurant",
+    "x": 937,
+    "y": 1304,
+    "api_key": "neptunesrestaurant",
+    "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/dining-shopping/restaurants/neptune-s-restaurant",
+    "thumbnail": 2,
+    "region": "waterfront",
+    "tags": [
+      "chinese",
+      "fine_signature_dining",
+      "table_service",
+      "kids_meal",
+      "lunch",
+      "dinner"
+    ],
+    "price_range": "200plus"
+  },
+  {
+    "name": "Ginger Grill",
+    "x": 670,
+    "y": 1266,
+    "api_key": "gingergrill",
+    "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/dining-shopping/restaurants/ginger-grill",
+    "region": "waterfront",
+    "tags": [
+      "international",
+      "bars_&_lounges",
+      "fine_signature_dining",
+      "table_service",
+      "themed_menu",
+      "family_style",
+      "kids_meal",
+      "lunch",
+      "dinner",
+      "dining"
+    ],
+    "price_range": "100-200"
+  },
+  {
+    "name": "The Bayview Restaurant",
+    "x": 1687,
+    "y": 477,
+    "api_key": "thebayviewrestaurant",
+    "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/dining-shopping/restaurants/the-bayview-restaurant",
+    "region": "summit",
+    "tags": [
+      "international",
+      "family_style",
+      "kids_meal",
+      "fast_food",
+      "self_service",
+      "halal_food"
+    ],
+    "price_range": "100-200"
+  },
+  {
+    "name": "McDonald's Restaurant",
+    "x": 1979,
+    "y": 496,
+    "api_key": "mcdonaldsrestaurant",
+    "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/dining-shopping/food-kiosks",
+    "region": "summit",
+    "tags": [
+      "fast_food",
+      "food_kiosks"
+    ],
+    "price_range": "100-200"
+  },
+  {
+    "name": "Café Ocean",
+    "x": 2131,
+    "y": 713,
+    "api_key": "cafeocean",
+    "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/dining-shopping/restaurants/cafe-ocean",
+    "region": "summit",
+    "tags": [
+      "hong_kong_style",
+      "kids_meal",
+      "halal_food_and_vegetarian_available",
+      "halal_food"
+    ],
+    "price_range": "100-200"
+  }
+]

@@ -1,0 +1,296 @@
+[
+    {
+        "name": "Grand Aquarium Restroom",
+        "x": 876,
+        "y": 1112,
+        "subCategory": "restroom"
+    },
+    {
+        "name": "Thrill Mountain Restroom",
+        "x": 1344,
+        "y": 806,
+        "subCategory": "restroom"
+    },
+    {
+        "name": "Car Park Restroom",
+        "x": 523,
+        "y": 1634,
+        "subCategory": "Restroom"
+    },
+    {
+        "name": "Ticketing Counter Restroom",
+        "x": 563,
+        "y": 1525,
+        "subCategory": "Restroom"
+    },
+    {
+        "name": "Main Entrance Restroom",
+        "x": 676,
+        "y": 1432,
+        "subCategory": "Restroom"
+    },
+    {
+        "name": "Aqua City Bakery Restroom",
+        "x": 892,
+        "y": 1344,
+        "subCategory": "restroom"
+    },
+    {
+        "name": "Aqua City Lagoon Restroom",
+        "x": 619,
+        "y": 1216,
+        "subCategory": "restroom"
+    },
+    {
+        "name": "Old Hong Kong Restroom",
+        "x": 327,
+        "y": 974,
+        "subCategory": "restroom"
+    },
+    {
+        "name": "Panda Café Restroom",
+        "x": 692,
+        "y": 720,
+        "subCategory": "restroom"
+    },
+    {
+        "name": "Whiskers Theatre Restroom",
+        "x": 420,
+        "y": 542,
+        "subCategory": "restroom"
+    },
+    {
+        "name": "Whiskers Harbour Restroom",
+        "x": 582,
+        "y": 288,
+        "subCategory": "restroom"
+    },
+    {
+        "name": "Tuxedos Restaurant Restroom",
+        "x": 1044,
+        "y": 834,
+        "subCategory": "restroom"
+    },
+    {
+        "name": "Summit Plaza Restroom",
+        "x": 1443,
+        "y": 1106,
+        "subCategory": "restroom"
+    },
+    {
+        "name": "Dolphin Explorations Restroom",
+        "x": 1865,
+        "y": 1146,
+        "subCategory": "restroom"
+    },
+    {
+        "name": "The Summit Cable Car Restroom",
+        "x": 1851,
+        "y": 725,
+        "subCategory": "restroom"
+    },
+    {
+        "name": "McDonalds Restaurant Restroom",
+        "x": 1941,
+        "y": 504,
+        "subCategory": "restroom"
+    },
+    {
+        "name": "Ferris Wheel Restroom",
+        "x": 2062,
+        "y": 672,
+        "subCategory": "restroom"
+    },
+    {
+        "name": "The Bayview Restaurant Restroom",
+        "x": 1690,
+        "y": 451,
+        "subCategory": "restroom"
+    },
+    {
+        "name": "The Rapids Restroom",
+        "x": 1514,
+        "y": 710,
+        "subCategory": "restroom"
+    },
+    {
+        "name": "Old Hong Kong Family Restroom",
+        "x": 327,
+        "y": 974,
+        "subCategory": "family_restroom"
+    },
+    {
+        "name": "Whiskers Harbour Family Restroom",
+        "x": 582,
+        "y": 288,
+        "subCategory": "family_restroom"
+    },
+    {
+        "name": "Car Park Restroom (Barrier-free)",
+        "x": 523,
+        "y": 1634,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "Ticketing Counter Restroom (Barrier-free)",
+        "x": 563,
+        "y": 1525,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "Main Entrance Restroom (Barrier-free)",
+        "x": 676,
+        "y": 1432,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "Aqua City Lagoon Restroom (Barrier-free)",
+        "x": 619,
+        "y": 1216,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "Aqua City Bakery Restroom (Barrier-free)",
+        "x": 892,
+        "y": 1344,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "Grand Aquarium Restroom (Barrier-free)",
+        "x": 876,
+        "y": 1112,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "Old Hong Kong Restroom (Barrier-free)",
+        "x": 327,
+        "y": 974,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "Panda Café Restroom (Barrier-free)",
+        "x": 692,
+        "y": 720,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "Whiskers Harbour Restroom (Barrier-free)",
+        "x": 582,
+        "y": 288,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "Tuxedos Restaurant Restroom (Barrier-free)",
+        "x": 1044,
+        "y": 834,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "Thrill Mountain Restroom (Barrier-free)",
+        "x": 1344,
+        "y": 806,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "Summit Plaza Restroom (Barrier-free)",
+        "x": 1443,
+        "y": 1106,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "The Rapids Restroom (Barrier-free)",
+        "x": 1514,
+        "y": 710,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "Dolphin Explorations Restroom (Barrier-free)",
+        "x": 1865,
+        "y": 1146,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "The Summit Cable Car Restroom (Barrier-free)",
+        "x": 1851,
+        "y": 725,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "Ferris Wheel Restroom (Barrier-free)",
+        "x": 2062,
+        "y": 672,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "McDonalds Restaurant Restroom (Barrier-free)",
+        "x": 1941,
+        "y": 504,
+        "subCategory": "restroom_barrier_free"
+    },
+    {
+        "name": "Ticketing Counter Baby Care Room",
+        "x": 563,
+        "y": 1525,
+        "subCategory": "baby_care_room"
+    },
+    {
+        "name": "Aqua City Lagoon Baby Care Room",
+        "x": 619,
+        "y": 1216,
+        "subCategory": "baby_care_room"
+    },
+    {
+        "name": "Aqua City Bakery Baby Care Room",
+        "x": 892,
+        "y": 1344,
+        "subCategory": "baby_care_room"
+    },
+    {
+        "name": "Grand Aquarium Baby Care Room",
+        "x": 876,
+        "y": 1112,
+        "subCategory": "baby_care_room"
+    },
+    {
+        "name": "Old Hong Kong Baby Care Room",
+        "x": 327,
+        "y": 974,
+        "subCategory": "baby_care_room"
+    },
+    {
+        "name": "Whiskers Theatre Baby Care Room",
+        "x": 420,
+        "y": 542,
+        "subCategory": "baby_care_room"
+    },
+    {
+        "name": "Whiskers Harbour Baby Care Room",
+        "x": 582,
+        "y": 288,
+        "subCategory": "baby_care_room"
+    },
+    {
+        "name": "Thrill Mountain Baby Care Room",
+        "x": 1344,
+        "y": 806,
+        "subCategory": "baby_care_room"
+    },
+    {
+        "name": "Summit Plaza Baby Care Room",
+        "x": 1443,
+        "y": 1106,
+        "subCategory": "baby_care_room"
+    },
+    {
+        "name": "The Rapids Baby Care Room",
+        "x": 1514,
+        "y": 710,
+        "subCategory": "baby_care_room"
+    },
+    {
+        "name": "McDonalds Restaurant Baby Care Room",
+        "x": 1941,
+        "y": 504,
+        "subCategory": "baby_care_room"
+    }
+]

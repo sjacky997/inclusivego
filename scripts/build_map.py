@@ -1,6 +1,6 @@
 """從 data/facilities.json 生成 map.html（全園地圖，對齊海洋公園官方地圖站）。
 
-底圖：assets/map/oceanpark-tc.webp（2678×2190，繁中版全園海報）
+底圖：assets/map/oceanpark-tc.webp（2678×2190，繁中版全園海報，含底部圖例）
 座標：每個設施的 point {x, y, map_ref}，直接沿用官方地圖站的像素座標系
       （map_config.json: width=2678, height=2190），標記因此落在官方圖上
       對應建築物的位置，不需要另外換算。
@@ -16,6 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "facilities.json"
+POI_DATA = ROOT / "data" / "pois.json"
 OUT = ROOT / "map.html"
 
 # 分區順序與色票（沿用官方海報圖例的色系）
@@ -147,6 +148,12 @@ TEMPLATE = r"""<!DOCTYPE html>
     color:var(--zc);letter-spacing:.03em}
   .sheet-zone i{width:9px;height:9px;border-radius:50%;background:var(--zc);display:block}
   .sheet h2{margin:3px 0 0;font-size:18px;line-height:1.35}
+  .sheet .en{font-size:11.5px;color:var(--muted);margin-top:2px;letter-spacing:.01em}
+  .badges{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;
+    padding:4px 8px;border-radius:8px;background:#eef4fa;color:#2b4864;border:1px solid #dbe7f1}
+  .badge .src{font-weight:500;font-size:10.5px;color:#6b8299;background:#fff;
+    border-radius:4px;padding:0 4px}
   .sheet-close{margin-left:auto;width:30px;height:30px;border-radius:50%;background:#f1f5f8;
     display:grid;place-items:center;font-size:15px;color:var(--muted);flex:0 0 auto}
   .sheet-body{padding:12px 14px 16px}
@@ -171,6 +178,68 @@ TEMPLATE = r"""<!DOCTYPE html>
     transition:opacity .3s}
   .hint.gone{opacity:0;pointer-events:none}
 
+  /* ---------- 設施 POI（餐飲／洗手間） ---------- */
+  .poi{position:absolute;width:0;height:0;display:none}
+  .poi.on{display:block}
+  .poi-in{position:absolute;left:0;top:0;transform:scale(var(--inv,1));transform-origin:0 0}
+  .poi-dot{position:absolute;left:0;top:0;transform:translate(-50%,-50%);
+    width:27px;height:27px;border-radius:8px;background:var(--pc);color:#fff;
+    display:grid;place-items:center;border:2.5px solid #fff;
+    box-shadow:0 3px 9px rgba(10,30,50,.42);transition:transform .12s ease}
+  .poi-dot{font-size:11px;font-weight:800;letter-spacing:.02em;line-height:1}
+  .poi-dot.wc{font-size:9px;letter-spacing:0}
+  .poi:hover .poi-dot{transform:translate(-50%,-50%) scale(1.14)}
+  .poi.sel .poi-dot{box-shadow:0 0 0 4px rgba(13,111,216,.34),0 3px 9px rgba(10,30,50,.42)}
+  .poi-lab{display:none;position:absolute;left:0;bottom:17px;transform:translateX(-50%);
+    white-space:nowrap;background:#fff;border-radius:8px;padding:3px 8px;
+    font-size:12px;font-weight:700;color:#23384a;
+    box-shadow:var(--shadow);border:1px solid rgba(16,40,64,.07)}
+  #world.mode-lab .poi-lab{display:block}
+  #world.dim-fac .pin{opacity:.22;pointer-events:none}
+  #world.dim-fac #routes{opacity:.35}
+
+  /* ---------- 左側設施抽屜 ---------- */
+  .drawer{position:fixed;left:12px;top:72px;z-index:26;width:296px;
+    max-height:calc(100vh - 152px);display:flex;flex-direction:column;
+    background:#fff;border-radius:16px;box-shadow:var(--shadow-lg);
+    border:1px solid rgba(16,40,64,.08);overflow:hidden;
+    transform:translateX(calc(-100% - 24px));opacity:0;pointer-events:none;
+    transition:transform .22s ease,opacity .18s ease}
+  .drawer.on{transform:none;opacity:1;pointer-events:auto}
+  .dr-head{display:flex;align-items:center;gap:8px;padding:12px 12px 8px 14px}
+  .dr-head b{font-size:15px}
+  .dr-head .sub{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:auto}
+  .dr-x{width:28px;height:28px;border-radius:50%;background:#f1f5f8;color:var(--muted);
+    display:grid;place-items:center;font-size:13px;flex:0 0 auto}
+  .dr-tabs{display:flex;gap:6px;padding:0 12px 9px}
+  .dr-tab{flex:1;height:34px;border-radius:999px;background:#f1f5f8;
+    font-size:13px;font-weight:700;color:#33495c;transition:.15s}
+  .dr-tab .n{font-weight:500;opacity:.6;font-size:11.5px;margin-left:4px}
+  .dr-tab.on{background:var(--pc);color:#fff}
+  .dr-tab.on .n{opacity:.8}
+  .dr-list{list-style:none;margin:0;padding:0 8px 6px;overflow:auto;flex:1 1 auto;
+    -webkit-overflow-scrolling:touch}
+  .dr-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;
+    cursor:pointer;transition:background .12s}
+  .dr-item:hover{background:#f4f8fb}
+  .dr-item .ic{width:22px;height:22px;border-radius:6px;background:var(--pc);color:#fff;
+    display:grid;place-items:center;flex:0 0 auto}
+  .dr-item .ic{font-size:11px;font-weight:800;letter-spacing:0}
+  .dr-item .ic.wc{font-size:8.5px}
+  .dr-item .tx{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+  .dr-item .nm{font-size:13.5px;font-weight:700;line-height:1.35;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dr-item .sb{font-size:11.5px;color:var(--muted);line-height:1.3;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dr-item .bd{margin-left:auto;display:flex;gap:3px;flex:0 0 auto}
+  .dr-item .bd i{font-style:normal;font-size:10.5px;line-height:1;padding:3px 4px;
+    border-radius:5px;background:#eef3f7;color:#4c6376}
+  .dr-foot{padding:9px 12px 12px;border-top:1px solid var(--line);background:#fbfdfe}
+  .dr-reset{width:100%;height:32px;border-radius:9px;background:#eef3f7;
+    font-size:12.5px;font-weight:700;color:#33495c}
+  .dr-reset:hover{background:#e2ebf2}
+  .dr-src{margin:8px 0 0;font-size:11px;line-height:1.55;color:var(--muted)}
+
   @media (max-width:760px){
     .topbar{padding:10px 10px;gap:6px}
     .pill{height:36px;padding:0 11px;font-size:13px}
@@ -179,6 +248,7 @@ TEMPLATE = r"""<!DOCTYPE html>
     .zbtn{width:42px;height:42px}
     .sheet{right:10px;left:10px;width:auto;bottom:74px;max-height:60vh}
     .hint{display:none}
+    .drawer{left:8px;right:8px;width:auto;top:62px;max-height:56vh}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -187,15 +257,35 @@ TEMPLATE = r"""<!DOCTYPE html>
 
 <div id="stage" aria-label="海洋公園全園地圖">
   <div id="world" class="mode-dot">
-    <img id="base" src="assets/map/oceanpark-tc.webp" alt="香港海洋公園全園地圖" draggable="false">
+    <img id="base" src="assets/map/oceanpark-tc.webp?v=2026.12.5" alt="香港海洋公園全園地圖" draggable="false">
     <svg id="routes" viewBox="0 0 2678 2190" aria-hidden="true"></svg>
     <div id="pins"></div>
+    <div id="pois"></div>
   </div>
 </div>
+
+<aside class="drawer" id="drawer" aria-label="園內設施">
+  <div class="dr-head">
+    <b>園內設施</b>
+    <span class="sub" id="drSub"></span>
+    <button class="dr-x" id="drClose" type="button" aria-label="收起">✕</button>
+  </div>
+  <div class="dr-tabs" role="tablist" id="drTabs"></div>
+  <ul class="dr-list" id="drList"></ul>
+  <div class="dr-foot">
+    <button class="dr-reset" id="posterMode" type="button">只看地圖（隱藏設施圖層）</button>
+    <p class="dr-src">位置取自園方地圖資料；營業時間、開放狀況以到訪當日為準。無障礙與育嬰室為園方標示，未經現場核實。</p>
+  </div>
+</aside>
 
 <div class="topbar">
   <div class="pills" id="pills" role="group" aria-label="分區篩選"></div>
   <div class="rightbar">
+    <button class="ghost" id="poiBtn" type="button" aria-pressed="false" aria-controls="drawer">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v7a3 3 0 0 0 6 0V3"/><path d="M9 10v11"/><path d="M18 3c-1.6 1.4-2.5 3.4-2.5 5.5S16.4 12 18 12s2.5-1.4 2.5-3.5S19.6 4.4 18 3z"/><path d="M18 12v9"/></svg>
+      <span class="lbl-long">餐飲 · 洗手間</span>
+    </button>
     <button class="ghost" id="routeBtn" type="button" aria-pressed="false">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
@@ -228,6 +318,8 @@ TEMPLATE = r"""<!DOCTYPE html>
 const MAP = __MAP__;
 const ZONES = __ZONES__;
 const FAC = __FAC__;
+const POIS = __POIS__;
+const GROUPS = __GROUPS__;
 
 const stage = document.getElementById('stage');
 const world = document.getElementById('world');
@@ -268,6 +360,139 @@ FAC.forEach((f) => {
   pinEls.set(f.id, el);
 });
 
+/* ---------- 設施 POI：餐飲／洗手間 ---------- */
+const poiBox = document.getElementById('pois');
+const drawer = document.getElementById('drawer');
+const drTabs = document.getElementById('drTabs');
+const drList = document.getElementById('drList');
+const drSub  = document.getElementById('drSub');
+const poiBtn = document.getElementById('poiBtn');
+const groupOf = Object.fromEntries(GROUPS.map(g => [g.id, g]));
+const GLYPH = { dining: '食', toilet: 'WC' };
+let layer = 'none';
+
+const poiEls = new Map();
+POIS.forEach(p => {
+  const g = groupOf[p.group] || {color:'#0d6fd8'};
+  const el = document.createElement('div');
+  el.className = 'poi';
+  el.style.left = p.x + 'px';
+  el.style.top  = p.y + 'px';
+  el.style.setProperty('--pc', g.color);
+  el.dataset.group = p.group;
+  el.dataset.id = p.id;
+  el.innerHTML =
+    '<div class="poi-in">' +
+      '<div class="poi-dot' + (p.group === 'toilet' ? ' wc' : '') + '">' + (GLYPH[p.group] || '') + '</div>' +
+      '<div class="poi-lab">' + p.name + '</div>' +
+    '</div>';
+  el.addEventListener('click', ev => { ev.stopPropagation(); openPoi(p.id); });
+  poiBox.appendChild(el);
+  poiEls.set(p.id, el);
+});
+
+function setLayer(id) {
+  layer = (layer === id) ? 'none' : id;
+  world.classList.toggle('dim-fac', layer !== 'none');
+  poiEls.forEach((el, key) => {
+    const on = layer !== 'none' && POIS.find(p => p.id === key).group === layer;
+    el.classList.toggle('on', on);
+  });
+  [...drTabs.children].forEach(b => b.classList.toggle('on', b.dataset.layer === layer));
+  const g = groupOf[layer];
+  drSub.textContent = g ? g.count + ' 個' : '未顯示';
+  renderList();
+}
+function renderList() {
+  if (layer === 'none') {
+    drList.innerHTML = '<li class="dr-item" style="cursor:default;color:#5d7080">' +
+      '選一個分類，地圖上就會顯示對應位置。</li>';
+    return;
+  }
+  const items = POIS.filter(p => p.group === layer);
+  drList.innerHTML = items.map(p => {
+    const badges = [];
+    if (p.barrier_free) badges.push('<i title="園方標示有無障礙廁格">♿</i>');
+    if (p.baby_care) badges.push('<i title="園方標示有育嬰室">🍼</i>');
+    if (p.family) badges.push('<i title="家庭洗手間">家</i>');
+    const sub = p.group === 'dining'
+      ? [p.area, p.price].filter(Boolean).join('・')
+      : [p.area, p.barrier_free ? '無障礙' : ''].filter(Boolean).join('・');
+    return '<li class="dr-item" data-id="' + p.id + '" style="--pc:' +
+      (groupOf[p.group] || {}).color + '">' +
+      '<span class="ic' + (p.group === 'toilet' ? ' wc' : '') + '">' + (GLYPH[p.group] || '') + '</span>' +
+      '<span class="tx"><span class="nm">' + p.name + '</span>' +
+      '<span class="sb">' + sub + '</span></span>' +
+      (badges.length ? '<span class="bd">' + badges.join('') + '</span>' : '') +
+      '</li>';
+  }).join('');
+}
+drList.addEventListener('click', e => {
+  const li = e.target.closest('.dr-item'); if (!li || !li.dataset.id) return;
+  openPoi(li.dataset.id);
+});
+drTabs.innerHTML = GROUPS.map(g =>
+  '<button class="dr-tab" type="button" role="tab" data-layer="' + g.id +
+  '" style="--pc:' + g.color + '">' + g.name + '<span class="n">' + g.count + '</span></button>'
+).join('');
+drTabs.addEventListener('click', e => {
+  const b = e.target.closest('.dr-tab'); if (!b) return;
+  setLayer(b.dataset.layer);
+});
+function openDrawer() {
+  drawer.classList.add('on');
+  poiBtn.classList.add('on');
+  poiBtn.setAttribute('aria-pressed', 'true');
+  hint.classList.add('gone');
+  if (layer === 'none') setLayer('dining');
+}
+function closeDrawer() {
+  drawer.classList.remove('on');
+  poiBtn.classList.remove('on');
+  poiBtn.setAttribute('aria-pressed', 'false');
+}
+poiBtn.onclick = () => drawer.classList.contains('on') ? closeDrawer() : openDrawer();
+document.getElementById('drClose').onclick = closeDrawer;
+document.getElementById('posterMode').onclick = () => {
+  layer = 'none';
+  world.classList.remove('dim-fac');
+  poiEls.forEach(el => el.classList.remove('on'));
+  [...drTabs.children].forEach(b => b.classList.remove('on'));
+  drSub.textContent = '未顯示';
+  renderList();
+  closeDrawer();
+  closeSheet();
+};
+
+function openPoi(id) {
+  const p = POIS.find(x => x.id === id); if (!p) return;
+  selected = id;
+  poiEls.forEach((el, key) => el.classList.toggle('sel', key === id));
+  pinEls.forEach(el => el.classList.remove('sel'));
+  const g = groupOf[p.group] || {color:'#0d6fd8'};
+  const badges = [];
+  if (p.barrier_free) badges.push('<span class="badge">♿ 無障礙廁格<span class="src">園方標示</span></span>');
+  if (p.baby_care) badges.push('<span class="badge">🍼 育嬰室<span class="src">園方標示</span></span>');
+  if (p.family) badges.push('<span class="badge">家庭洗手間</span>');
+  const meta = p.group === 'dining'
+    ? '<div class="meta"><span>價位 <b>' + (p.price || '—') + '</b></span>' +
+      '<span>' + (p.tags || []).join('・') + '</span></div>'
+    : '<div class="meta"><span>位置 <b>' + p.area + '</b></span></div>';
+  sheet.innerHTML =
+    '<div class="sheet-top" style="--zc:' + g.color + '">' +
+      '<div><span class="sheet-zone"><i></i>' + g.name + '・' + p.area + '</span><h2>' + p.name + '</h2>' +
+        '<div class="en">' + p.name_en + '</div></div>' +
+      '<button class="sheet-close" id="sheetClose" aria-label="關閉">✕</button>' +
+    '</div>' +
+    '<div class="sheet-body">' + meta +
+      (badges.length ? '<div class="badges">' + badges.join('') + '</div>' : '') +
+      '<div class="note">位置取自園方地圖資料；營業時間與開放狀況以到訪當日為準。</div>' +
+    '</div>';
+  sheet.classList.add('on');
+  document.getElementById('sheetClose').onclick = closeSheet;
+  panTo(p.x, p.y);
+}
+
 /* ---------- 分區膠囊 ---------- */
 const pills = document.getElementById('pills');
 function pillHTML(id, name, color, count, on) {
@@ -289,7 +514,7 @@ function applyFilter() {
     const f = byId[id];
     el.style.display = (activeZone === '全部' || f.zone === activeZone) ? '' : 'none';
   });
-  if (selected && activeZone !== '全部' && byId[selected].zone !== activeZone) closeSheet();
+  if (selected && byId[selected] && activeZone !== '全部' && byId[selected].zone !== activeZone) closeSheet();
 }
 
 /* ---------- 視圖 ---------- */
@@ -307,6 +532,7 @@ function apply() {
   world.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
   world.style.setProperty('--inv', (1 / scale).toFixed(4));
   world.classList.toggle('mode-card', scale / fitScale >= 1.28);
+  world.classList.toggle('mode-lab', scale / fitScale >= 1.9);
 }
 
 function fit() {
@@ -413,6 +639,7 @@ function openSheet(id) {
   const f = byId[id]; if (!f) return;
   selected = id;
   pinEls.forEach((el, key) => el.classList.toggle('sel', key === id));
+  poiEls.forEach(el => el.classList.remove('sel'));
   const z = zoneOf[f.zone] || {color:'#0d6fd8'};
   sheet.innerHTML =
     '<div class="sheet-top" style="--zc:' + z.color + '">' +
@@ -453,6 +680,7 @@ function closeSheet() {
   sheet.classList.remove('on');
   selected = null;
   pinEls.forEach(el => el.classList.remove('sel'));
+  poiEls.forEach(el => el.classList.remove('sel'));
 }
 stage.addEventListener('click', e => {
   if (moved > 6) return;
@@ -468,7 +696,7 @@ window.addEventListener('keydown', e => {
   if (e.key === '+' || e.key === '=') zoomAt(v.w/2, v.h/2, 1.3);
   if (e.key === '-') zoomAt(v.w/2, v.h/2, 1/1.3);
   if (e.key === '0') fit();
-  if (e.key === 'Escape') closeSheet();
+  if (e.key === 'Escape') { closeSheet(); closeDrawer(); }
 });
 </script>
 </body>
@@ -513,7 +741,23 @@ def build() -> str:
     for i, item in enumerate(payload, 1):
         item["no"] = i
 
-    map_meta = {"w": 2678, "h": 2190, "src": "assets/map/oceanpark-tc.webp"}
+    map_meta = {"w": 2678, "h": 2190, "src": "assets/map/oceanpark-tc.webp?v=2026.12.5"}
+
+    poi_raw = json.loads(POI_DATA.read_text(encoding="utf-8"))
+    pois = [{
+        "id": p["id"],
+        "group": p["group"],
+        "name": p["name"],
+        "name_en": p["name_en"],
+        "x": p["x"],
+        "y": p["y"],
+        "area": p["area"],
+        "price": p.get("price", ""),
+        "tags": p.get("tags", []),
+        "barrier_free": bool(p.get("barrier_free")),
+        "baby_care": bool(p.get("baby_care")),
+        "family": bool(p.get("family")),
+    } for p in poi_raw["pois"]]
 
     def dump(obj):
         return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
@@ -521,7 +765,9 @@ def build() -> str:
     return (TEMPLATE
             .replace("__MAP__", dump(map_meta))
             .replace("__ZONES__", dump(zones))
-            .replace("__FAC__", dump(payload)))
+            .replace("__FAC__", dump(payload))
+            .replace("__POIS__", dump(pois))
+            .replace("__GROUPS__", dump(poi_raw["groups"])))
 
 
 def main() -> None:

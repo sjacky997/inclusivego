@@ -1,0 +1,366 @@
+{
+  "version": "2026.12.2",
+  "source": "海洋公園官方地圖站 assets/data/dining.json、facilities.json（座標系 2678×2190）",
+  "note": "洗手間由官方三種標記（洗手間／無障礙／育嬰室）合併；無障礙與育嬰室為園方地圖標示，未經現場核實。",
+  "groups": [
+    {
+      "id": "dining",
+      "name": "餐飲",
+      "color": "#B03A6E",
+      "count": 8
+    },
+    {
+      "id": "toilet",
+      "name": "洗手間",
+      "color": "#2D6BB5",
+      "count": 19
+    }
+  ],
+  "pois": [
+    {
+      "id": "toilet-car-park",
+      "group": "toilet",
+      "name": "停車場洗手間",
+      "name_en": "Car Park Restroom",
+      "x": 523,
+      "y": 1634,
+      "area": "海濱樂園",
+      "barrier_free": true,
+      "baby_care": false,
+      "family": false
+    },
+    {
+      "id": "toilet-tuxedos-restaurant",
+      "group": "toilet",
+      "name": "冰極餐廳洗手間",
+      "name_en": "Tuxedos Restaurant Restroom",
+      "x": 1044,
+      "y": 834,
+      "area": "海濱樂園",
+      "barrier_free": true,
+      "baby_care": false,
+      "family": false
+    },
+    {
+      "id": "toilet-ticketing-counter",
+      "group": "toilet",
+      "name": "售票處洗手間",
+      "name_en": "Ticketing Counter Restroom",
+      "x": 563,
+      "y": 1525,
+      "area": "海濱樂園",
+      "barrier_free": true,
+      "baby_care": true,
+      "family": false
+    },
+    {
+      "id": "toilet-aqua-city-lagoon",
+      "group": "toilet",
+      "name": "夢幻水都洗手間",
+      "name_en": "Aqua City Lagoon Restroom",
+      "x": 619,
+      "y": 1216,
+      "area": "海濱樂園",
+      "barrier_free": true,
+      "baby_care": true,
+      "family": false
+    },
+    {
+      "id": "toilet-whiskers-theatre",
+      "group": "toilet",
+      "name": "威威劇場洗手間",
+      "name_en": "Whiskers Theatre Restroom",
+      "x": 420,
+      "y": 542,
+      "area": "海濱樂園",
+      "barrier_free": false,
+      "baby_care": true,
+      "family": false
+    },
+    {
+      "id": "toilet-whiskers-harbour",
+      "group": "toilet",
+      "name": "威威天地家庭洗手間",
+      "name_en": "Whiskers Harbour Family Restroom",
+      "x": 582,
+      "y": 288,
+      "area": "海濱樂園",
+      "barrier_free": true,
+      "baby_care": true,
+      "family": true
+    },
+    {
+      "id": "toilet-main-entrance",
+      "group": "toilet",
+      "name": "正門入口洗手間",
+      "name_en": "Main Entrance Restroom",
+      "x": 676,
+      "y": 1432,
+      "area": "海濱樂園",
+      "barrier_free": true,
+      "baby_care": false,
+      "family": false
+    },
+    {
+      "id": "toilet-aqua-city-bakery",
+      "group": "toilet",
+      "name": "水都餅店洗手間",
+      "name_en": "Aqua City Bakery Restroom",
+      "x": 892,
+      "y": 1344,
+      "area": "海濱樂園",
+      "barrier_free": true,
+      "baby_care": true,
+      "family": false
+    },
+    {
+      "id": "toilet-grand-aquarium",
+      "group": "toilet",
+      "name": "海洋奇觀洗手間",
+      "name_en": "Grand Aquarium Restroom",
+      "x": 876,
+      "y": 1112,
+      "area": "海濱樂園",
+      "barrier_free": true,
+      "baby_care": true,
+      "family": false
+    },
+    {
+      "id": "toilet-panda-caf",
+      "group": "toilet",
+      "name": "熊貓咖啡室洗手間",
+      "name_en": "Panda Café Restroom",
+      "x": 692,
+      "y": 720,
+      "area": "海濱樂園",
+      "barrier_free": true,
+      "baby_care": false,
+      "family": false
+    },
+    {
+      "id": "toilet-old-hong-kong",
+      "group": "toilet",
+      "name": "香港老大街家庭洗手間",
+      "name_en": "Old Hong Kong Family Restroom",
+      "x": 327,
+      "y": 974,
+      "area": "海濱樂園",
+      "barrier_free": true,
+      "baby_care": true,
+      "family": true
+    },
+    {
+      "id": "toilet-thrill-mountain",
+      "group": "toilet",
+      "name": "動感天地洗手間",
+      "name_en": "Thrill Mountain Restroom",
+      "x": 1344,
+      "y": 806,
+      "area": "高峰樂園",
+      "barrier_free": true,
+      "baby_care": true,
+      "family": false
+    },
+    {
+      "id": "toilet-ferris-wheel",
+      "group": "toilet",
+      "name": "摩天輪洗手間",
+      "name_en": "Ferris Wheel Restroom",
+      "x": 2062,
+      "y": 672,
+      "area": "高峰樂園",
+      "barrier_free": true,
+      "baby_care": false,
+      "family": false
+    },
+    {
+      "id": "toilet-dolphin-explorations",
+      "group": "toilet",
+      "name": "海豚探秘洗手間",
+      "name_en": "Dolphin Explorations Restroom",
+      "x": 1865,
+      "y": 1146,
+      "area": "高峰樂園",
+      "barrier_free": true,
+      "baby_care": false,
+      "family": false
+    },
+    {
+      "id": "toilet-the-bayview-restaurant",
+      "group": "toilet",
+      "name": "灣景餐廳洗手間",
+      "name_en": "The Bayview Restaurant Restroom",
+      "x": 1690,
+      "y": 451,
+      "area": "高峰樂園",
+      "barrier_free": false,
+      "baby_care": false,
+      "family": false
+    },
+    {
+      "id": "toilet-the-rapids",
+      "group": "toilet",
+      "name": "熱帶激流洗手間",
+      "name_en": "The Rapids Restroom",
+      "x": 1514,
+      "y": 710,
+      "area": "高峰樂園",
+      "barrier_free": true,
+      "baby_care": true,
+      "family": false
+    },
+    {
+      "id": "toilet-summit-plaza",
+      "group": "toilet",
+      "name": "高峰廣場洗手間",
+      "name_en": "Summit Plaza Restroom",
+      "x": 1443,
+      "y": 1106,
+      "area": "高峰樂園",
+      "barrier_free": true,
+      "baby_care": true,
+      "family": false
+    },
+    {
+      "id": "toilet-the-summit-cable-car",
+      "group": "toilet",
+      "name": "高峰纜車站洗手間",
+      "name_en": "The Summit Cable Car Restroom",
+      "x": 1851,
+      "y": 725,
+      "area": "高峰樂園",
+      "barrier_free": true,
+      "baby_care": false,
+      "family": false
+    },
+    {
+      "id": "toilet-mcdonalds-restaurant",
+      "group": "toilet",
+      "name": "麥當勞洗手間",
+      "name_en": "McDonalds Restaurant Restroom",
+      "x": 1941,
+      "y": 504,
+      "area": "高峰樂園",
+      "barrier_free": true,
+      "baby_care": true,
+      "family": false
+    },
+    {
+      "id": "dining-tuxedosrestaurant",
+      "group": "dining",
+      "name": "冰極餐廳",
+      "name_en": "Tuxedos Restaurant",
+      "x": 1089,
+      "y": 825,
+      "area": "海濱樂園",
+      "price": "$200 以上",
+      "tags": [
+        "西式",
+        "星級餐飲",
+        "餐桌服務"
+      ]
+    },
+    {
+      "id": "dining-clubpanda",
+      "group": "dining",
+      "name": "熊貓薈",
+      "name_en": "Club Panda",
+      "x": 612,
+      "y": 797,
+      "area": "海濱樂園",
+      "price": "$100–200",
+      "tags": [
+        "港式",
+        "兒童餐",
+        "快餐"
+      ]
+    },
+    {
+      "id": "dining-aquacitybakery",
+      "group": "dining",
+      "name": "水都餅店",
+      "name_en": "Aqua City Bakery",
+      "x": 885,
+      "y": 1385,
+      "area": "海濱樂園",
+      "price": "$100 以下",
+      "tags": [
+        "烘焙"
+      ]
+    },
+    {
+      "id": "dining-neptunesrestaurant",
+      "group": "dining",
+      "name": "海龍王餐廳",
+      "name_en": "Neptune's Restaurant",
+      "x": 937,
+      "y": 1304,
+      "area": "海濱樂園",
+      "price": "$200 以上",
+      "tags": [
+        "中菜",
+        "星級餐飲",
+        "餐桌服務"
+      ]
+    },
+    {
+      "id": "dining-gingergrill",
+      "group": "dining",
+      "name": "爐炭燒",
+      "name_en": "Ginger Grill",
+      "x": 670,
+      "y": 1266,
+      "area": "海濱樂園",
+      "price": "$100–200",
+      "tags": [
+        "國際",
+        "酒吧",
+        "星級餐飲"
+      ]
+    },
+    {
+      "id": "dining-thebayviewrestaurant",
+      "group": "dining",
+      "name": "灣景餐廳",
+      "name_en": "The Bayview Restaurant",
+      "x": 1687,
+      "y": 477,
+      "area": "高峰樂園",
+      "price": "$100–200",
+      "tags": [
+        "國際",
+        "兒童餐",
+        "快餐"
+      ]
+    },
+    {
+      "id": "dining-mcdonaldsrestaurant",
+      "group": "dining",
+      "name": "麥當勞",
+      "name_en": "McDonald's Restaurant",
+      "x": 1979,
+      "y": 496,
+      "area": "高峰樂園",
+      "price": "$100–200",
+      "tags": [
+        "快餐",
+        "小食亭"
+      ]
+    },
+    {
+      "id": "dining-cafeocean",
+      "group": "dining",
+      "name": "海洋冰室",
+      "name_en": "Café Ocean",
+      "x": 2131,
+      "y": 713,
+      "area": "高峰樂園",
+      "price": "$100–200",
+      "tags": [
+        "港式",
+        "兒童餐",
+        "清真"
+      ]
+    }
+  ]
+}

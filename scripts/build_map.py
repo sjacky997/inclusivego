@@ -79,6 +79,8 @@ TEMPLATE = r"""<!DOCTYPE html>
     stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,60,40,.35))}
   #routes .line.mine{stroke:#d21f17}
   #routes .hop.mine{stroke:#d21f17;opacity:.5}
+  #routes .startmark{fill:#0b7a5a;stroke:#fff;stroke-width:4}
+  #routes .startlabel{fill:#0b7a5a;font-size:34px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:6px}
   #routes .runner{fill:#ff8a00;stroke:#fff;stroke-width:3;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 
   /* ---------- 標記 ---------- */
@@ -352,9 +354,12 @@ const byId = Object.fromEntries(FAC.map(f => [f.id, f]));
 let scale = 1, tx = 0, ty = 0, fitScale = 1;
 let activeZone = '全部', showRoute = false, selected = null;
 
+const ENTRANCE = { id: '__entrance', name: '海洋公園入口', zone: '正門外', x: 631, y: 1566, no: '' };
 const params = new URLSearchParams(location.search);
-const userRoute = (params.get('route') || '').split(',').map(x => x.trim()).filter(Boolean)
+const stops = (params.get('route') || '').split(',').map(x => x.trim()).filter(Boolean)
   .map(id => byId[id]).filter(Boolean);
+// 動線由入口出發，跟結果頁的 0 號一致
+const userRoute = stops.length ? [ENTRANCE].concat(stops) : [];
 
 /* ---------- 建立標記 ---------- */
 const pinEls = new Map();
@@ -663,7 +668,8 @@ function setRouteNumbers(list) {
   pinEls.forEach(function (el, id) {
     var dot = el.querySelector('.dot'), f = byId[id];
     if (!dot || !f) return;
-    var i = list ? list.findIndex(function (x) { return x.id === id; }) : -1;
+    var i = list ? list.filter(function (x) { return x.id !== ENTRANCE.id; })
+      .findIndex(function (x) { return x.id === id; }) : -1;
     dot.textContent = i >= 0 ? String(i + 1) : String(f.no);
   });
 }
@@ -682,6 +688,16 @@ function drawRoute(animate, list) {
   const segPath = list => list.map(sg => 'M' + sg[0].x + ' ' + sg[0].y + 'L' + sg[1].x + ' ' + sg[1].y).join('');
 
   const mine = (list && list.length > 1) ? ' mine' : '';
+  if (list && list.length > 1) {
+    const start = document.createElementNS(NS, 'circle');
+    start.setAttribute('cx', ENTRANCE.x); start.setAttribute('cy', ENTRANCE.y);
+    start.setAttribute('r', 12); start.setAttribute('class', 'startmark');
+    routes.appendChild(start);
+    const label = document.createElementNS(NS, 'text');
+    label.setAttribute('x', ENTRANCE.x + 22); label.setAttribute('y', ENTRANCE.y + 8);
+    label.setAttribute('class', 'startlabel'); label.textContent = '起點';
+    routes.appendChild(label);
+  }
   const mk = (cls, dd) => { const e = document.createElementNS(NS, 'path'); e.setAttribute('d', dd); e.setAttribute('class', cls + mine); routes.appendChild(e); return e; };
   const hop = (cross.length && same !== cross) ? mk('hop', segPath(cross)) : null;
   const halo = mk('halo', segPath(same));

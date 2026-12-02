@@ -77,6 +77,8 @@ TEMPLATE = r"""<!DOCTYPE html>
   #routes .hop{fill:none;stroke:#0b7a5a;stroke-width:5;stroke-dasharray:20 16;opacity:.55;stroke-linecap:round}
   #routes .line{fill:none;stroke:#0b7a5a;stroke-width:7;opacity:.95;
     stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,60,40,.35))}
+  #routes .line.mine{stroke:#d21f17}
+  #routes .hop.mine{stroke:#d21f17;opacity:.5}
   #routes .runner{fill:#ff8a00;stroke:#fff;stroke-width:3;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 
   /* ---------- 標記 ---------- */
@@ -200,6 +202,15 @@ TEMPLATE = r"""<!DOCTYPE html>
   #world.mode-lab .poi-lab{display:block}
   #world.dim-fac .pin{opacity:.22;pointer-events:none}
   #world.dim-fac #routes{opacity:.35}
+  #pins.route-focus .pin{opacity:.16;pointer-events:none;transition:opacity .35s}
+  #pins.route-focus .pin .card{display:none}
+  #pins.route-focus .pin.on-route{opacity:1;pointer-events:auto}
+  #pins.route-focus .pin.on-route:hover .card,#pins.route-focus .pin.sel .card{display:block}
+  #toast{position:fixed;left:50%;top:70px;transform:translate(-50%,-10px);z-index:40;
+    padding:11px 18px;border-radius:999px;background:rgba(11,40,72,.9);color:#fff;
+    font-size:13.5px;font-weight:600;pointer-events:none;
+    opacity:0;transition:opacity .25s,transform .25s;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
 
   /* ---------- 左側設施抽屜 ---------- */
   .drawer{position:fixed;left:12px;top:72px;z-index:26;width:296px;
@@ -340,6 +351,10 @@ const zoneOf = Object.fromEntries(ZONES.map(z => [z.name, z]));
 const byId = Object.fromEntries(FAC.map(f => [f.id, f]));
 let scale = 1, tx = 0, ty = 0, fitScale = 1;
 let activeZone = '全部', showRoute = false, selected = null;
+
+const params = new URLSearchParams(location.search);
+const userRoute = (params.get('route') || '').split(',').map(x => x.trim()).filter(Boolean)
+  .map(id => byId[id]).filter(Boolean);
 
 /* ---------- 建立標記 ---------- */
 const pinEls = new Map();
@@ -552,6 +567,20 @@ function fit() {
   apply();
 }
 
+function fitRoute(list) {
+  if (!list || list.length < 2) return;
+  const pad = 170;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  list.forEach(f => { x0 = Math.min(x0, f.x); y0 = Math.min(y0, f.y); x1 = Math.max(x1, f.x); y1 = Math.max(y1, f.y); });
+  x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const { w, h } = viewport();
+  const s = Math.min(w / (x1 - x0), h / (y1 - y0));
+  scale = Math.max(fitScale * 0.9, Math.min(fitScale * 1.8, s));
+  tx = w / 2 - ((x0 + x1) / 2) * scale;
+  ty = h / 2 - ((y0 + y1) / 2) * scale;
+  apply();
+}
+
 function zoomAt(px, py, factor) {
   const next = Math.min(fitScale * 6, Math.max(fitScale * 0.85, scale * factor));
   if (Math.abs(next - scale) < 1e-6) return;
@@ -625,24 +654,36 @@ routeBtn.onclick = () => {
   showRoute = !showRoute;
   routeBtn.classList.toggle('on', showRoute);
   routeBtn.setAttribute('aria-pressed', String(showRoute));
-  drawRoute(true);
+  pins.classList.toggle('route-focus', showRoute && userRoute.length > 1);
+  drawRoute(true, userRoute.length > 1 ? userRoute : null);
 };
 const NS = 'http://www.w3.org/2000/svg';
 const REDUCE = matchMedia('(prefers-reduced-motion:reduce)');
-function drawRoute(animate) {
+function setRouteNumbers(list) {
+  pinEls.forEach(function (el, id) {
+    var dot = el.querySelector('.dot'), f = byId[id];
+    if (!dot || !f) return;
+    var i = list ? list.findIndex(function (x) { return x.id === id; }) : -1;
+    dot.textContent = i >= 0 ? String(i + 1) : String(f.no);
+  });
+}
+function drawRoute(animate, list) {
   routes.innerHTML = '';
-  if (!showRoute) return;
-  const order = FAC.filter(f => f.route).sort((a, b) => a.route - b.route);
+  if (!showRoute) { setRouteNumbers(null); return; }
+  const order = (list && list.length > 1) ? list : FAC.filter(f => f.route).sort((a, b) => a.route - b.route);
+  setRouteNumbers((list && list.length > 1) ? order : null);
   if (order.length < 2) return;
   const d = order.map((f, i) => (i ? 'L' : 'M') + f.x + ' ' + f.y).join(' ');
   const segs = [];
   for (let i = 1; i < order.length; i++) segs.push([order[i - 1], order[i]]);
-  const same = segs.filter(sg => sg[0].zone === sg[1].zone);
+  let same = segs.filter(sg => sg[0].zone === sg[1].zone);
   const cross = segs.filter(sg => sg[0].zone !== sg[1].zone);
+  if (!same.length) same = cross.slice();
   const segPath = list => list.map(sg => 'M' + sg[0].x + ' ' + sg[0].y + 'L' + sg[1].x + ' ' + sg[1].y).join('');
 
-  const mk = (cls, dd) => { const e = document.createElementNS(NS, 'path'); e.setAttribute('d', dd); e.setAttribute('class', cls); routes.appendChild(e); return e; };
-  const hop = cross.length ? mk('hop', segPath(cross)) : null;
+  const mine = (list && list.length > 1) ? ' mine' : '';
+  const mk = (cls, dd) => { const e = document.createElementNS(NS, 'path'); e.setAttribute('d', dd); e.setAttribute('class', cls + mine); routes.appendChild(e); return e; };
+  const hop = (cross.length && same !== cross) ? mk('hop', segPath(cross)) : null;
   const halo = mk('halo', segPath(same));
   const line = mk('line', segPath(same));
 
@@ -683,6 +724,36 @@ function drawRoute(animate) {
   }
   routes.appendChild(dot);
 }
+
+/* ---------- 帶入個人化路線（?route=id,id,...） ---------- */
+let toastTimer = null;
+function toast(msg) {
+  var el = document.getElementById('toast');
+  if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); }
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.classList.remove('on'); }, 3600);
+}
+let routeBooted = false;
+function bootUserRoute() {
+  if (userRoute.length < 2) return;
+  if (routeBooted) { fitRoute(userRoute); return; }
+  routeBooted = true;
+  showRoute = true;
+  routeBtn.classList.add('on');
+  routeBtn.setAttribute('aria-pressed', 'true');
+  pins.classList.add('route-focus');
+  fitRoute(userRoute);
+  const onIds = new Set(userRoute.map(function (f) { return f.id; }));
+  pinEls.forEach(function (el, id) { if (onIds.has(id)) el.classList.add('on-route'); });
+  drawRoute(true, userRoute);
+  toast('已載入你的 ' + userRoute.length + ' 站建議路線');
+}
+var baseImg = document.getElementById('base');
+setTimeout(bootUserRoute, 60);
+document.addEventListener('DOMContentLoaded', function () { setTimeout(bootUserRoute, 120); });
+window.addEventListener('load', function () { setTimeout(bootUserRoute, 200); });
 
 /* ---------- 資訊卡 ---------- */
 function bar(v) {
@@ -742,7 +813,7 @@ stage.addEventListener('click', e => {
 });
 
 /* ---------- 啟動 ---------- */
-window.addEventListener('resize', () => { fit(); });
+window.addEventListener('resize', () => { if (showRoute && userRoute.length > 1) fitRoute(userRoute); else fit(); });
 fit();
 setTimeout(() => hint.classList.add('gone'), 7000);
 window.addEventListener('keydown', e => {

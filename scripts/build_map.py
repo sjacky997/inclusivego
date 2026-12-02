@@ -672,6 +672,7 @@ function setRouteNumbers(list) {
     dot.textContent = i >= 0 ? String(i + 1) : String(f.no);
   });
 }
+var routeAnim = 0;
 function drawRoute(animate, list) {
   routes.innerHTML = '';
   if (!showRoute) { setRouteNumbers(null); return; }
@@ -681,8 +682,10 @@ function drawRoute(animate, list) {
   const d = order.map((f, i) => (i ? 'L' : 'M') + f.x + ' ' + f.y).join(' ');
   const segs = [];
   for (let i = 1; i < order.length; i++) segs.push([order[i - 1], order[i]]);
-  let same = segs.filter(sg => sg[0].zone === sg[1].zone);
-  const cross = segs.filter(sg => sg[0].zone !== sg[1].zone);
+  // 個人化路線是一條連續動線：不分同區／跨區，避免出現兩條各走各的線
+  const personal = !!(list && list.length > 1);
+  let same = personal ? segs.slice() : segs.filter(sg => sg[0].zone === sg[1].zone);
+  const cross = personal ? [] : segs.filter(sg => sg[0].zone !== sg[1].zone);
   if (!same.length) same = cross.slice();
   const segPath = list => list.map(sg => 'M' + sg[0].x + ' ' + sg[0].y + 'L' + sg[1].x + ' ' + sg[1].y).join('');
 
@@ -702,6 +705,7 @@ function drawRoute(animate, list) {
   const halo = mk('halo', segPath(same));
   const line = mk('line', segPath(same));
 
+  if (routeAnim) { cancelAnimationFrame(routeAnim); routeAnim = 0; }
   const len = line.getTotalLength();
   const draw = animate && !REDUCE.matches;
   [halo, line].forEach(function (p) {
@@ -724,7 +728,8 @@ function drawRoute(animate, list) {
     const off = (len * (1 - ease(p))) + 'px';
     line.style.strokeDashoffset = off;
     halo.style.strokeDashoffset = off;
-    if (p < 1) requestAnimationFrame(frame);
+    if (p < 1) { routeAnim = requestAnimationFrame(frame); return; }
+    routeAnim = 0;
   }
   requestAnimationFrame(frame);
 }

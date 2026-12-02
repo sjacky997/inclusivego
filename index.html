@@ -62,6 +62,9 @@
       padding: 7px 12px;
     }
     .ig-maplink {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
       color: var(--ig-blue-deep);
       background: var(--ig-white);
       border: 1px solid var(--ig-line);
@@ -159,6 +162,9 @@
     .ig-segment-label { font-weight: 500; }
     .ig-segments { display: flex; flex-wrap: wrap; gap: 8px; }
     .ig-segment {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
       padding: 10px 14px;
       color: var(--ig-blue-deep);
       background: var(--ig-white);
@@ -227,6 +233,10 @@
     .ig-map-layout { display: grid; grid-template-columns: minmax(0, 58%) minmax(210px, 42%); gap: 18px; align-items: start; }
     .ig-map-wrap { position: relative; width: 100%; overflow: hidden; background: var(--ig-blue-soft); border: 1px solid var(--ig-line); border-radius: 20px; }
     .ig-map-wrap img { display: block; width: 100%; height: auto; }
+    .ig-map-link { display: block; position: relative; color: inherit; text-decoration: none; }
+    .ig-map-zoom { position: absolute; top: 10px; right: 10px; z-index: 3; display: inline-flex; align-items: center; gap: 5px; padding: 9px 13px; font-size: 13px; font-weight: 600; color: var(--ig-white); background: rgba(11, 40, 72, .82); border-radius: 999px; box-shadow: 0 4px 14px rgba(0, 0, 0, .22); pointer-events: none; }
+    .ig-map-link:hover .ig-map-zoom,
+    .ig-map-link:focus-visible .ig-map-zoom { background: var(--ig-blue); }
     .ig-map-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .ig-route-draw { fill: none; stroke: var(--ig-high); stroke-width: 28; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 2px rgba(80,0,0,.35)); stroke-dasharray: 1; stroke-dashoffset: 1; animation: ig-route-draw 2.6s ease forwards; }
     .ig-route-halo { fill: none; stroke: var(--ig-white); stroke-width: 48; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
@@ -926,7 +936,7 @@
         const coords = [[631,1566], ...ordered.map(name=>facilityData[name].point)];
         const points = coords.map(p=>p.join(',')).join(' ');
         const pins = coords.map((p,i)=>`<circle class="ig-map-pin" cx="${p[0]}" cy="${p[1]}" r="46"></circle><text class="ig-map-pin-text" x="${p[0]}" y="${p[1]+1}">${i}</text>`).join('');
-        root.querySelector('#ig-map-wrap').innerHTML = `<img src="assets/map/oceanpark-tc.webp?v=2026.12.5" alt="海洋公園全園地圖，標示建議路線"><svg class="ig-map-overlay" viewBox="0 0 2678 2190" role="img" aria-labelledby="ig-map-title ig-map-desc"><title id="ig-map-title">建議遊覽路線</title><desc id="ig-map-desc">紅線由海洋公園入口開始，依次連接已加入路線的景點。</desc>${coords.length > 1 ? `<polyline class="ig-route-halo" points="${points}"></polyline><polyline class="ig-route-draw" pathLength="1" points="${points}"></polyline>` : ''}${pins}</svg>`;
+        root.querySelector('#ig-map-wrap').innerHTML = `<a class="ig-map-link" href="map.html" aria-label="開啟全園地圖，可拖曳放大檢視路線"><img src="assets/map/oceanpark-tc.webp?v=2026.12.5" alt="海洋公園全園地圖，標示建議路線"><svg class="ig-map-overlay" viewBox="0 0 2678 2190" role="img" aria-labelledby="ig-map-title ig-map-desc"><title id="ig-map-title">建議遊覽路線</title><desc id="ig-map-desc">紅線由海洋公園入口開始，依次連接已加入路線的景點。</desc>${coords.length > 1 ? `<polyline class="ig-route-halo" points="${points}"></polyline><polyline class="ig-route-draw" pathLength="1" points="${points}"></polyline>` : ''}${pins}</svg><span class="ig-map-zoom">放大看 ↗</span></a>`;
         root.querySelector('#ig-map-list').innerHTML = `<div class="ig-map-list-item"><span>0</span><div><strong>海洋公園入口</strong><small>先確認即日安排及所需支援</small></div></div>` + ordered.map((name,i)=>`<div class="ig-map-list-item"><span>${i+1}</span><div><strong>${name}</strong><small>${areaMap[name]}・${facilityData[name].duration}${breakNote(name)}</small></div></div>`).join('');
       }
       function checklistItems() {

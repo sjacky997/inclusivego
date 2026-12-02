@@ -660,36 +660,53 @@ function drawRoute(animate, list) {
     routes.appendChild(label);
   }
   const mk = (cls, dd) => { const e = document.createElementNS(NS, 'path'); e.setAttribute('d', dd); e.setAttribute('class', cls + mine); routes.appendChild(e); return e; };
-  const hop = (cross.length && same !== cross) ? mk('hop', segPath(cross)) : null;
-  // 個人化路線用單一條連續子路徑（M…L…L…），虛線偏移才會由起點順序畫到尾；
-  // 若拆成多段 M…L 子路徑，偏移會令尾段先亮，看起來就像另一條線自己跑。
-  const geom = personal ? d : segPath(same);
+
+  // 整條路線一律寫成單一條連續折線（只有一個 M）。若拆成多段 M…L 子路徑，
+  // 虛線偏移會令尾段先亮，看起來就像有第二條線自己跑。
+  const geom = d;
   const halo = mk('halo', geom);
   const line = mk('line', geom);
+
+  // 跨區段仍用虛線示意「不是步行」，但套上一層遮罩，讓它跟主線同一個進度露出
+  let hop = null, maskPath = null;
+  if (!personal && cross.length) {
+    const defs = document.createElementNS(NS, 'defs');
+    const mask = document.createElementNS(NS, 'mask');
+    mask.setAttribute('id', 'routeMask');
+    mask.setAttribute('maskUnits', 'userSpaceOnUse');
+    mask.setAttribute('x', '0'); mask.setAttribute('y', '0');
+    mask.setAttribute('width', String(MAP.w)); mask.setAttribute('height', String(MAP.h));
+    maskPath = document.createElementNS(NS, 'path');
+    maskPath.setAttribute('d', geom);
+    maskPath.setAttribute('fill', 'none');
+    maskPath.setAttribute('stroke', '#fff');
+    maskPath.setAttribute('stroke-width', '16');
+    maskPath.setAttribute('stroke-linecap', 'round');
+    mask.appendChild(maskPath); defs.appendChild(mask);
+    routes.insertBefore(defs, routes.firstChild);
+    hop = mk('hop', segPath(cross));
+    hop.setAttribute('mask', 'url(#routeMask)');
+    hop.style.opacity = '.85';
+  }
 
   if (routeAnim) { cancelAnimationFrame(routeAnim); routeAnim = 0; }
   const len = line.getTotalLength();
   const draw = animate && !REDUCE.matches;
-  [halo, line].forEach(function (p) {
+  const layerList = maskPath ? [halo, line, maskPath] : [halo, line];
+  layerList.forEach(function (p) {
     p.style.strokeDasharray = len + 'px';
     p.style.strokeDashoffset = draw ? len + 'px' : '0px';
   });
-  if (hop) {
-    hop.style.opacity = draw ? '0' : '.55';
-    if (draw) hop.animate([{ opacity: 0 }, { opacity: .55 }],
-      { duration: 600, delay: 1900, easing: 'ease-out', fill: 'forwards' });
-  }
   if (!draw) return;
 
-  // 只畫線：白底光暈與綠線一起由 rAF 推進 strokeDashoffset，不再放移動圓點
+  // 只畫線：白底光暈、主線與遮罩一起由 rAF 推進 strokeDashoffset
   const DUR = 2400;
   const t0 = performance.now();
   const ease = function (t) { return t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t); };
   function frame(now) {
     const p = Math.min(1, (now - t0) / DUR);
     const off = (len * (1 - ease(p))) + 'px';
-    line.style.strokeDashoffset = off;
-    halo.style.strokeDashoffset = off;
+    layerList.forEach(function (e) { e.style.strokeDashoffset = off; });
     if (p < 1) { routeAnim = requestAnimationFrame(frame); return; }
     routeAnim = 0;
   }
